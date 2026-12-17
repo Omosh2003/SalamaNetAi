@@ -1,0 +1,96 @@
+{% extends "base.html" %}
+{% block body %}
+{% with n=request.resolver_match.url_name %}
+<div class="app-shell" id="appShell">
+  <aside class="offcanvas-lg offcanvas-start sn-sidebar" tabindex="-1" id="sidebar" aria-label="Sidebar navigation">
+    <div class="offcanvas-header d-lg-none"><span class="visually-hidden">Navigation</span><button type="button" class="btn-close ms-auto" data-bs-dismiss="offcanvas" data-bs-target="#sidebar" aria-label="Close menu"></button></div>
+    <div class="inner">
+      <a class="brand" href="{% url 'home' %}">{% include "partials/_brand.html" with uid="side" %}</a>
+      <nav aria-label="Primary">
+        <div class="nav-group" style="margin-top:0">
+          <a class="side-link {% if n == 'dashboard' %}active{% endif %}" href="{% url 'dashboard' %}"{% if n == 'dashboard' %} aria-current="page"{% endif %}><i class="bi bi-grid-1x2"></i> <span class="lbl">Overview</span></a>
+        </div>
+        <div class="nav-group"><div class="nav-group-label">Cybersecurity scanners</div>
+          <a class="side-link {% if n == 'check_hub' %}active{% endif %}" href="{% url 'check_hub' %}"><i class="bi bi-plus-circle"></i> <span class="lbl">Start a check</span></a>
+          <a class="side-link {% if n == 'scan' or n == 'scan_detail' %}active{% endif %}" href="{% url 'scan' %}"><i class="bi bi-link-45deg"></i> <span class="lbl">Check a link</span></a>
+          <a class="side-link {% if n == 'message_scan' or n == 'message_detail' %}active{% endif %}" href="{% url 'message_scan' %}"><i class="bi bi-chat-left-text"></i> <span class="lbl">Check a message</span></a>
+          <a class="side-link {% if n == 'document_scan' or n == 'document_detail' %}active{% endif %}" href="{% url 'document_scan' %}"><i class="bi bi-file-earmark-lock"></i> <span class="lbl">Check a file</span></a>
+          <a class="side-link {% if n == 'scan_history' %}active{% endif %}" href="{% url 'scan_history' %}"><i class="bi bi-clock-history"></i> <span class="lbl">Scan history</span></a>
+        </div>
+        {% if perms.transactions.view_transaction %}<div class="nav-group"><div class="nav-group-label">Financial fraud</div>
+          <a class="side-link {% if n == 'tx_list' or n == 'tx_detail' or n == 'tx_create' or n == 'tx_edit' %}active{% endif %}" href="{% url 'tx_list' %}"><i class="bi bi-cash-stack"></i> <span class="lbl">Transactions</span></a>
+          {% if perms.transactions.import_transactions %}<a class="side-link {% if n|slice:':6' == 'import' %}active{% endif %}" href="{% url 'import_start' %}"><i class="bi bi-upload"></i> <span class="lbl">Import transactions</span></a>{% endif %}
+          <a class="side-link {% if n == 'alert_list' or n == 'alert_detail' %}active{% endif %}" href="{% url 'alert_list' %}"><i class="bi bi-bell"></i> <span class="lbl">Fraud alerts</span>{% if open_alert_count %}<span class="pill" title="Open alerts">{{ open_alert_count }}</span>{% endif %}</a>
+          <a class="side-link {% if n == 'fraud_analytics' %}active{% endif %}" href="{% url 'fraud_analytics' %}"><i class="bi bi-graph-up"></i> <span class="lbl">Fraud analytics</span></a>
+          {% if perms.transactions.configure_detection %}<a class="side-link {% if n == 'detection_settings' %}active{% endif %}" href="{% url 'detection_settings' %}"><i class="bi bi-sliders"></i> <span class="lbl">Detection settings</span></a>{% endif %}
+        </div>{% endif %}
+        <div class="nav-group"><div class="nav-group-label">Respond and report</div>
+          <a class="side-link {% if n == 'incidents' or n == 'incident_detail' or n == 'incident_create' or n == 'incident_update' %}active{% endif %}" href="{% url 'incidents' %}"><i class="bi bi-shield-exclamation"></i> <span class="lbl">Security incidents</span>{% if open_incident_count %}<span class="pill" title="Open incidents">{{ open_incident_count }}</span>{% endif %}</a>
+          <a class="side-link {% if n == 'reports' %}active{% endif %}" href="{% url 'reports' %}"><i class="bi bi-bar-chart-line"></i> <span class="lbl">Reports and exports</span></a>
+        </div>
+        <div class="nav-group"><div class="nav-group-label">Learn</div>
+          <a class="side-link {% if n == 'education' or n == 'education_article' %}active{% endif %}" href="{% url 'education' %}"><i class="bi bi-mortarboard"></i> <span class="lbl">Learning centre</span></a>
+        </div>
+        {% if perms.accounts.manage_users or perms.accounts.view_auditlog %}<div class="nav-group"><div class="nav-group-label">Administration</div>
+          {% if perms.accounts.manage_users %}<a class="side-link {% if n == 'users' %}active{% endif %}" href="{% url 'users' %}"><i class="bi bi-people"></i> <span class="lbl">Users and roles</span></a>{% endif %}
+          {% if perms.accounts.view_auditlog %}<a class="side-link {% if n == 'audit_log' %}active{% endif %}" href="{% url 'audit_log' %}"><i class="bi bi-journal-text"></i> <span class="lbl">Audit log</span></a>{% endif %}
+        </div>{% endif %}
+      </nav>
+      <div class="side-foot">
+        <a class="side-link {% if n == 'profile' %}active{% endif %}" href="{% url 'profile' %}"><i class="bi bi-person"></i> <span class="lbl">My profile</span></a>
+        <a class="side-link {% if n == 'account_settings' or n == 'password_change' %}active{% endif %}" href="{% url 'account_settings' %}"><i class="bi bi-gear"></i> <span class="lbl">Account settings</span></a>
+        {% if user.is_staff %}<a class="side-link" href="{% url 'admin:index' %}"><i class="bi bi-wrench-adjustable"></i> <span class="lbl">Django admin</span></a>{% endif %}
+      </div>
+    </div>
+  </aside>
+
+  <div class="app-main">
+    <header class="topbar">
+      <button class="icon-btn side-toggle" type="button" data-sidebar-toggle aria-label="Collapse or expand the menu" title="Collapse or expand the menu"><i class="bi bi-layout-sidebar"></i></button>
+      <button class="icon-btn d-lg-none" type="button" data-bs-toggle="offcanvas" data-bs-target="#sidebar" aria-controls="sidebar" aria-label="Open menu"><i class="bi bi-list fs-5"></i></button>
+      <form class="search" action="{% url 'scan_history' %}" method="get" role="search">
+        <i class="bi bi-search" aria-hidden="true"></i>
+        <label class="visually-hidden" for="globalSearch">Search your history</label>
+        <input id="globalSearch" class="form-control" type="search" name="q" placeholder="Search your scans and files" maxlength="100">
+      </form>
+      <div class="ms-auto d-flex align-items-center gap-2">
+        <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between light and dark" title="Switch between light and dark"><i class="bi bi-moon-stars theme-icon-light"></i><i class="bi bi-sun theme-icon-dark"></i></button>
+        <a class="btn btn-primary btn-sm d-none d-md-inline-flex" href="{% url 'check_hub' %}"><i class="bi bi-plus-lg"></i> New check</a>
+        <div class="dropdown">
+          <button class="icon-btn" type="button" id="notifBtn" data-bs-toggle="dropdown" data-bs-auto-close="outside" aria-expanded="false" aria-label="Notifications{% if notifications_unread %}, {{ notifications_unread }} unread{% endif %}" data-read-url="{% url 'notifications_read' %}">
+            <i class="bi bi-bell"></i>{% if notifications_unread %}<span class="dot" id="notifDot">{{ notifications_unread }}</span>{% endif %}
+          </button>
+          <div class="dropdown-menu dropdown-menu-end notif-menu" aria-labelledby="notifBtn">
+            <div class="notif-head"><strong>Notifications</strong><a class="small" href="{% url 'incidents' %}?status=open">Open incidents</a></div>
+            {% for item in notifications %}
+              <a class="notif-item lvl-{{ item.level }}" href="{{ item.url }}"><i class="bi {{ item.icon }}"></i><div><div class="t">{{ item.text }}</div><div class="d">{{ item.detail }}, {{ item.when|timesince }} ago</div></div></a>
+            {% empty %}
+              <div class="p-4 text-center text-secondary small"><i class="bi bi-check2-circle fs-3 d-block mb-1"></i>Nothing needs your attention right now.</div>
+            {% endfor %}
+          </div>
+        </div>
+        <div class="dropdown">
+          <button class="user-btn" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Account menu">
+            <span class="avatar">{{ user.username|slice:":1" }}</span><span class="d-none d-md-inline small fw-semibold">{{ user.username }}</span><i class="bi bi-chevron-down small text-secondary d-none d-md-inline"></i>
+          </button>
+          <ul class="dropdown-menu dropdown-menu-end">
+            <li class="px-3 py-2 small text-secondary">Signed in as<br><strong class="text-white">{{ user.username }}</strong></li>
+            <li><hr class="dropdown-divider"></li>
+            <li><a class="dropdown-item" href="{% url 'profile' %}"><i class="bi bi-person"></i> Profile</a></li>
+            <li><a class="dropdown-item" href="{% url 'account_settings' %}"><i class="bi bi-gear"></i> Settings</a></li>
+            <li><a class="dropdown-item" href="{% url 'home' %}"><i class="bi bi-house"></i> Public site</a></li>
+            <li><hr class="dropdown-divider"></li>
+            <li><form method="post" action="{% url 'logout' %}" data-confirm="Log out of SalamaNet AI?" data-confirm-label="Log out" data-no-loading>{% csrf_token %}<button class="dropdown-item w-100" type="submit"><i class="bi bi-box-arrow-right"></i> Log out</button></form></li>
+          </ul>
+        </div>
+      </div>
+    </header>
+    <main id="main" class="app-content">
+      <nav aria-label="Breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="{% url 'dashboard' %}">Dashboard</a></li>{% block crumbs %}{% endblock %}</ol></nav>
+      {% block content %}{% endblock %}
+    </main>
+    <footer class="app-foot">SalamaNet AI gives rule-based guidance. A result is not a guarantee that something is safe or harmful.</footer>
+  </div>
+</div>
+{% endwith %}
+{% endblock %}

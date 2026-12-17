@@ -1,0 +1,17 @@
+{% extends "layouts/auth.html" %}
+{% block title %}Create account | SalamaNet AI{% endblock %}
+{% block side_title %}Know what you are looking at.{% endblock %}
+{% block content %}
+<h1 class="mb-1">Create your account</h1>
+<p class="text-secondary mb-4">Free to start. Your history stays private to you.</p>
+<form method="post" novalidate>
+  {% csrf_token %}
+  {% if form.non_field_errors %}<div class="alert alert-danger py-2" role="alert">{{ form.non_field_errors|join:" " }}</div>{% endif %}
+  {% include "partials/_form_field.html" with field=form.username %}
+  {% include "partials/_form_field.html" with field=form.email hide_help=True %}
+  {% include "partials/_form_field.html" with field=form.password1 password=True %}
+  {% include "partials/_form_field.html" with field=form.password2 password=True hide_help=True %}
+  <button class="btn btn-primary btn-lg w-100 mt-2" type="submit" data-loading-text="Creating account…">Create account</button>
+</form>
+<p class="mt-4 mb-0 text-secondary">Already registered? <a href="{% url 'login' %}">Log in</a></p>
+{% endblock %}

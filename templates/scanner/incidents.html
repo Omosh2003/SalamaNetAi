@@ -1,0 +1,42 @@
+{% extends "layouts/app.html" %}
+{% block title %}Incidents | SalamaNet AI{% endblock %}
+{% block crumbs %}<li class="breadcrumb-item active" aria-current="page">Incidents</li>{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>Incidents</h1><p>Track what was found, who is looking at it and how it ended.</p></div>
+<a class="btn btn-primary" href="{% url 'incident_create' %}"><i class="bi bi-plus-lg"></i> Report incident</a></div>
+<div class="row g-3 mb-3">
+  <div class="col-6 col-lg-3"><div class="sn-card stat"><div class="label">Total</div><div class="value">{{ s.incidents_total }}</div></div></div>
+  <div class="col-6 col-lg-3"><div class="sn-card stat lvl-open"><div class="label"><i class="bi bi-circle-fill"></i> Open</div><div class="value">{{ s.incidents_by_status.open }}</div></div></div>
+  <div class="col-6 col-lg-3"><div class="sn-card stat lvl-investigating"><div class="label"><i class="bi bi-circle-fill"></i> Investigating</div><div class="value">{{ s.incidents_by_status.investigating }}</div></div></div>
+  <div class="col-6 col-lg-3"><div class="sn-card stat lvl-resolved"><div class="label"><i class="bi bi-circle-fill"></i> Resolved</div><div class="value">{{ s.incidents_by_status.resolved }}</div></div></div>
+</div>
+{% if can_all %}<div class="sn-note info mb-3 d-flex flex-wrap align-items-center gap-3"><span>Your role can see everyone's incidents.</span>
+  <span class="btn-group btn-group-sm" role="group" aria-label="Whose incidents"><a class="btn {% if scope == 'mine' %}btn-primary{% else %}btn-outline-light{% endif %}" href="?scope=mine">My incidents</a><a class="btn {% if scope == 'all' %}btn-primary{% else %}btn-outline-light{% endif %}" href="?scope=all">All incidents</a></span></div>{% endif %}
+<div class="sn-card flush">
+  <form class="toolbar" method="get" role="search">
+    <input type="hidden" name="scope" value="{{ scope }}">
+    <div class="search"><i class="bi bi-search"></i><label class="visually-hidden" for="iq">Search incidents</label><input id="iq" class="form-control" type="search" name="q" value="{{ q }}" placeholder="Search title or description"></div>
+    <label class="visually-hidden" for="is">Status</label>
+    <select id="is" name="status" class="form-select" data-autosubmit><option value="">Any status</option>{% for k, l in status_choices %}<option value="{{ k }}" {% if status == k %}selected{% endif %}>{{ l }}</option>{% endfor %}</select>
+    <label class="visually-hidden" for="isv">Severity</label>
+    <select id="isv" name="severity" class="form-select" data-autosubmit><option value="">Any severity</option><option value="high" {% if severity == 'high' %}selected{% endif %}>High and critical</option>{% for k, l in severity_choices %}{% if k != 'high' %}<option value="{{ k }}" {% if severity == k %}selected{% endif %}>{{ l }}</option>{% endif %}{% endfor %}</select>
+    <button class="btn btn-outline-light" type="submit">Search</button>
+    {% if q or status or severity %}<a class="btn btn-ghost" href="{% url 'incidents' %}">Clear</a>{% endif %}
+  </form>
+  {% if page_obj %}
+  <div class="table-responsive"><table class="table table-hover align-middle">
+    <thead><tr><th scope="col">Incident</th><th scope="col">Severity</th><th scope="col">Status</th><th scope="col">Opened</th><th scope="col"><span class="visually-hidden">Actions</span></th></tr></thead>
+    <tbody>{% for i in page_obj %}<tr>
+      <td><a class="row-link" href="{% url 'incident_detail' i.id %}">{{ i.title }}</a><span class="sub">{% if scope == 'all' %}Reported by {{ i.user.username }}. {% endif %}{{ i.description|truncatechars:90 }}</span></td>
+      <td><span class="sn-badge lvl-{{ i.severity }}">{{ i.get_severity_display }}</span></td>
+      <td><span class="sn-badge lvl-{{ i.status }}">{{ i.get_status_display }}</span></td>
+      <td class="text-secondary">{{ i.created_at|date:"j M Y" }}</td>
+      <td class="text-end"><a class="btn btn-outline-light btn-sm" href="{% url 'incident_detail' i.id %}">Open</a></td></tr>{% endfor %}</tbody></table></div>
+  {% include "partials/_pagination.html" %}
+  {% else %}
+  <div class="empty"><div class="icon"><i class="bi {% if q or status or severity %}bi-funnel{% else %}bi-shield-check{% endif %}"></i></div>
+  {% if q or status or severity %}<h3>No incidents match</h3><p>Try a different search or clear the filters.</p><a class="btn btn-outline-light" href="{% url 'incidents' %}">Clear filters</a>
+  {% else %}<h3>No incidents yet</h3><p>Flagged results open one automatically. You can also report something you experienced yourself.</p><a class="btn btn-primary" href="{% url 'incident_create' %}">Report an incident</a>{% endif %}</div>
+  {% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,17 @@
+{% extends "layouts/app.html" %}
+{% block title %}Audit log | SalamaNet AI{% endblock %}
+{% block crumbs %}<li class="breadcrumb-item"><a href="{% url 'users' %}">Users and roles</a></li><li class="breadcrumb-item active" aria-current="page">Audit log</li>{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>Audit log</h1><p>A record of important actions: who did what, and when. Entries cannot be edited.</p></div></div>
+<div class="sn-card flush">
+  <form class="toolbar" method="get" role="search">
+    <div class="search"><i class="bi bi-search"></i><label class="visually-hidden" for="aq">Search</label><input id="aq" class="form-control" type="search" name="q" value="{{ q }}" placeholder="Search by person or detail"></div>
+    <label class="visually-hidden" for="aa">Action</label><select id="aa" name="action" class="form-select" data-autosubmit><option value="">All actions</option>{% for a in actions %}<option value="{{ a }}" {% if action == a %}selected{% endif %}>{{ a }}</option>{% endfor %}</select>
+    <button class="btn btn-outline-light" type="submit">Search</button>{% if q or action %}<a class="btn btn-ghost" href="{% url 'audit_log' %}">Clear</a>{% endif %}
+  </form>
+  <div class="table-responsive"><table class="table align-middle"><thead><tr><th scope="col">When</th><th scope="col">Who</th><th scope="col">What</th><th scope="col">Details</th></tr></thead><tbody>
+    {% for e in page_obj %}<tr><td class="text-secondary text-nowrap">{{ e.created_at|date:"j M Y, H:i" }}</td><td>{{ e.actor_name }}</td><td><code>{{ e.action }}</code></td><td>{{ e.detail }}</td></tr>
+    {% empty %}<tr><td colspan="4" class="text-center text-secondary py-4">No entries match.</td></tr>{% endfor %}</tbody></table></div>
+  {% include "partials/_pagination.html" %}
+</div>
+{% endblock %}

@@ -1,0 +1,14 @@
+{% extends "layouts/app.html" %}{% load ui %}
+{% block title %}Detection settings | SalamaNet AI{% endblock %}
+{% block crumbs %}<li class="breadcrumb-item">Financial fraud</li><li class="breadcrumb-item active" aria-current="page">Detection settings</li>{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>Detection settings</h1><p>These control when a transaction counts as unusual. Saving re-checks all your transactions with the new rules.</p></div></div>
+<div class="sn-note info mb-3"><strong>How scoring works.</strong> Each warning sign adds a fixed number of points. The total decides the level: <em>Normal</em> below the Suspicious score, <em>Suspicious</em> from it, and <em>High risk</em> from the second score. The points are a tally, not a probability of fraud.</div>
+<form method="post" novalidate>{% csrf_token %}
+  {% if form.non_field_errors %}<div class="alert alert-danger py-2" role="alert">{{ form.non_field_errors|join:" " }}</div>{% endif %}
+  {% for group, fields in groups.items %}<div class="sn-card mb-3"><h2 class="h5 mb-3" style="font-family:var(--sn-font)">{{ group }}</h2><div class="row g-3">{% for field in fields %}<div class="col-md-6">{% include "partials/_form_field.html" with field=field %}</div>{% endfor %}</div></div>{% endfor %}
+  <div class="d-flex gap-2 flex-wrap"><button class="btn btn-primary btn-lg" type="submit" data-loading-text="Saving and re-checking…">Save and re-check everything</button>
+    <button class="btn btn-outline-light btn-lg" type="submit" name="reset" value="1" formnovalidate data-confirm="Put every rule back to its default value and re-check all transactions?" data-confirm-label="Reset to defaults">Reset to defaults</button></div>
+</form>
+<details class="tech mt-4"><summary>Points each warning sign adds (fixed)</summary><div class="body"><dl class="fact-grid mb-0">{% for k, v in weights %}<div class="fact"><dt>{{ k }}</dt><dd>{{ v }}</dd></div>{% endfor %}</dl></div></details>
+{% endblock %}

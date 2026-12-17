@@ -1,0 +1,9 @@
+{% extends "layouts/app.html" %}
+{% block title %}Import history | SalamaNet AI{% endblock %}
+{% block crumbs %}<li class="breadcrumb-item">Financial fraud</li><li class="breadcrumb-item active" aria-current="page">Import history</li>{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>Import history</h1><p>Every file you have uploaded, and what happened to it.</p></div><a class="btn btn-primary" href="{% url 'import_start' %}"><i class="bi bi-upload"></i> Import a file</a></div>
+<div class="sn-card flush">{% if page_obj %}<div class="table-responsive"><table class="table table-hover align-middle"><thead><tr><th scope="col">File</th><th scope="col">Status</th><th scope="col" class="text-end">Imported</th><th scope="col" class="text-end">Skipped</th><th scope="col" class="text-end">Flagged</th><th scope="col">When</th></tr></thead><tbody>
+  {% for b in page_obj %}<tr><td><a class="row-link" href="{% url 'import_detail' b.pk %}">{{ b.filename }}</a><span class="sub">{{ b.owner.username }}</span></td><td>{{ b.get_status_display }}</td><td class="text-end">{{ b.imported_rows }}</td><td class="text-end">{{ b.rejected_rows }}</td><td class="text-end">{{ b.flagged_rows }}</td><td class="text-secondary">{{ b.created_at|date:"j M Y, H:i" }}</td></tr>{% endfor %}</tbody></table></div>{% include "partials/_pagination.html" %}
+{% else %}<div class="empty"><div class="icon"><i class="bi bi-clock-history"></i></div><h3>No imports yet</h3><p>Files you import will be listed here.</p><a class="btn btn-primary" href="{% url 'import_start' %}">Import a file</a></div>{% endif %}</div>
+{% endblock %}

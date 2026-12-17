@@ -1,0 +1,23 @@
+{% extends "layouts/app.html" %}{% load ui %}
+{% block title %}Check the data | SalamaNet AI{% endblock %}
+{% block crumbs %}<li class="breadcrumb-item">Financial fraud</li><li class="breadcrumb-item"><a href="{% url 'import_start' %}">Import</a></li><li class="breadcrumb-item active" aria-current="page">Check the data</li>{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>Check the data</h1><p>We looked at all {{ summary.total }} rows. Here is what will happen if you import. Nothing has been imported yet.</p></div></div>
+{% steps_bar "Choose a file|Match the columns|Check the data|Import" 3 %}
+<div class="row g-3 mb-3">
+  <div class="col-6 col-lg-3"><div class="sn-card stat lvl-none"><div class="label"><i class="bi bi-check-circle"></i> Ready to import</div><div class="value">{{ summary.valid }}</div><div class="hint">{{ summary.accounts }} account{{ summary.accounts|pluralize }}</div></div></div>
+  <div class="col-6 col-lg-3"><div class="sn-card stat {% if summary.rejected %}lvl-high{% endif %}"><div class="label"><i class="bi bi-x-circle"></i> Will be skipped</div><div class="value">{{ summary.rejected }}</div><div class="hint">see reasons below</div></div></div>
+  <div class="col-6 col-lg-3"><div class="sn-card stat"><div class="label"><i class="bi bi-files"></i> Repeats in the file</div><div class="value">{{ summary.duplicates_in_file }}</div><div class="hint">same reference twice</div></div></div>
+  <div class="col-6 col-lg-3"><div class="sn-card stat"><div class="label"><i class="bi bi-archive"></i> Already imported</div><div class="value">{{ summary.already_imported }}</div><div class="hint">you already have these</div></div></div>
+</div>
+{% if problems %}<div class="sn-card flush mb-3"><div class="sn-card-head"><h2>Rows that will be skipped</h2><span class="small text-secondary">{% if problems_total > problems|length %}Showing the first {{ problems|length }} of {{ problems_total }}{% else %}{{ problems_total }} row{{ problems_total|pluralize }}{% endif %}</span></div>
+  <div class="table-responsive"><table class="table table-sm align-middle"><thead><tr><th scope="col">Row in your file</th><th scope="col">Reference</th><th scope="col">What is wrong</th></tr></thead><tbody>{% for p in problems %}<tr><td>{{ p.row }}</td><td class="mono">{{ p.reference|default:"(blank)" }}</td><td>{{ p.reasons|join:" " }}</td></tr>{% endfor %}</tbody></table></div>
+  <div class="px-4 py-3 small text-secondary">To include these rows, fix them in your spreadsheet and import again. Rows you already imported will not be duplicated.</div></div>{% endif %}
+{% if preview %}<div class="sn-card flush mb-3"><div class="sn-card-head"><h2>A sample of what will be imported</h2></div><div class="table-responsive"><table class="table table-sm"><thead><tr><th scope="col">Reference</th><th scope="col">Account</th><th scope="col" class="text-end">Amount</th><th scope="col">Date</th><th scope="col">Type</th></tr></thead><tbody>
+  {% for r in preview %}<tr><td>{{ r.reference }}</td><td>{{ r.account_id }}</td><td class="text-end">{{ r.currency }} {{ r.amount|floatformat:"2g" }}</td><td>{{ r.timestamp|date:"j M Y, H:i" }}</td><td>{{ r.tx_type }}</td></tr>{% endfor %}</tbody></table></div></div>{% endif %}
+<div class="d-flex gap-2 flex-wrap align-items-center">
+  {% if summary.valid %}<form method="post" action="{% url 'import_confirm' batch.pk %}">{% csrf_token %}<button class="btn btn-primary btn-lg" type="submit" data-loading-text="Importing and analysing…"><i class="bi bi-box-arrow-in-down"></i> Import {{ summary.valid }} transaction{{ summary.valid|pluralize }}</button></form>
+  {% else %}<div class="sn-note">There are no valid rows to import. Go back and check the column choices, or fix the file.</div>{% endif %}
+  <a class="btn btn-outline-light btn-lg" href="{% url 'import_map' batch.pk %}"><i class="bi bi-arrow-left"></i> Back to the columns</a>
+  <form method="post" action="{% url 'import_cancel' batch.pk %}" data-confirm="Cancel this import? The temporary copy of your file will be deleted." data-confirm-title="Cancel import" data-confirm-label="Cancel import" data-no-loading>{% csrf_token %}<button class="btn btn-ghost btn-lg" type="submit">Cancel</button></form></div>
+{% endblock %}

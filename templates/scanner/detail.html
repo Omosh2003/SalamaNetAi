@@ -1,0 +1,20 @@
+{% extends "layouts/app.html" %}{% load ui %}
+{% block title %}Link result | SalamaNet AI{% endblock %}
+{% block crumbs %}<li class="breadcrumb-item"><a href="{% url 'check_hub' %}">Start a check</a></li><li class="breadcrumb-item active" aria-current="page">Result</li>{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>Link result</h1><p>Checked {{ scan.created_at|date:"j M Y, H:i" }}</p></div>
+<div class="d-flex gap-2 flex-wrap"><a class="btn btn-primary" href="{% url 'report_download' 'url' scan.id %}"><i class="bi bi-file-earmark-pdf"></i> Download PDF report</a><a class="btn btn-outline-light" href="{% url 'scan' %}">Check another link</a></div></div>
+{% steps_bar "Choose what to check|Paste or upload it|Press Analyse|Wait for the analysis|Read the result" 5 %}
+<div class="sn-card result-hero lvl-{{ scan.risk_level }} mb-3">
+  <div class="sn-ring" style="--v:{{ scan.score }}"><div><span><strong>{{ scan.score }}</strong><small>warning points</small></span></div></div>
+  <div class="meta">{% include "partials/_risk_badge.html" with level=scan.risk_level label=scan.risk_label %}
+    <h2>{{ scan.normalized_host }}</h2><div class="mono text-secondary" style="overflow-wrap:anywhere">{{ scan.submitted_url }}</div>
+    <p class="small text-secondary mt-2 mb-0">The points add up the warning signs we found. They are not the chance that the site is harmful.</p></div>
+</div>
+<div class="row g-3"><div class="col-lg-8">{% include "scanner/_answers.html" with lvl=scan.risk_level findings=scan.findings recs=recommendations %}</div>
+<div class="col-lg-4">
+  {% if incident %}<div class="sn-card mb-3"><i class="bi bi-shield-exclamation"></i> <a href="{% url 'incident_detail' incident.id %}">An incident was opened for this result</a></div>{% endif %}
+  <details class="tech"><summary>Technical details</summary><div class="body"><dl class="fact-grid mb-0"><div class="fact"><dt>Website name {% help_tip "The part of the address that shows who owns the site." %}</dt><dd>{{ scan.normalized_host }}</dd></div><div class="fact"><dt>Warning points</dt><dd>{{ scan.score }} of 100</dd></div><div class="fact"><dt>Checked</dt><dd>{{ scan.created_at|date:"j M Y, H:i" }}</dd></div></dl><p class="small text-secondary mt-3 mb-0">The link was read as text. The site was never opened.</p></div></details>
+</div></div>
+<div class="sn-note info mt-3">This is a rule-based check, not a final verdict. Never enter passwords, PINs or card details on a site you do not trust.</div>
+{% endblock %}

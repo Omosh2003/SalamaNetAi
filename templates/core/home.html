@@ -1,0 +1,185 @@
+{% extends "layouts/public.html" %}
+{% load ui %}
+{% block title %}SalamaNet AI | Check links, messages and files before you trust them{% endblock %}
+{% block content %}
+<section class="hero">
+  <div class="container">
+    <div class="row align-items-center g-5">
+      <div class="col-lg-7">
+        <p class="kicker mb-3"><i class="bi bi-shield-check"></i> Your Digital Safety. Our Intelligence.</p>
+        <h1>Check it before you click it.</h1>
+        <p class="lead">Paste a link, a message or a file you do not trust. SalamaNet AI explains in plain language what looks wrong, how serious it is and what to do next.</p>
+        <form class="hero-check" action="{% url 'scan' %}" method="get" aria-label="Check a link">
+          <label class="visually-hidden" for="heroUrl">Link to check</label>
+          <input id="heroUrl" name="url" type="text" inputmode="url" autocomplete="off" spellcheck="false" placeholder="Paste a link to check" required>
+          <button class="btn btn-primary btn-lg" type="submit"><i class="bi bi-search"></i> Check this link</button>
+        </form>
+        <p class="small text-secondary mt-3 mb-0">{% if user.is_authenticated %}Results are saved to your history.{% else %}You will be asked to log in or create a free account first, so your results are saved to your history.{% endif %} We never open the link.</p>
+        <div class="d-flex flex-wrap gap-2 mt-4">
+          <a class="chip text-decoration-none" href="{% url 'message_scan' %}"><i class="bi bi-chat-left-text"></i> Check a message</a>
+          <a class="chip text-decoration-none" href="{% url 'document_scan' %}"><i class="bi bi-file-earmark-lock"></i> Inspect a file</a>
+          <a class="chip text-decoration-none" href="{% url 'education' %}"><i class="bi bi-mortarboard"></i> Learn to spot scams</a>
+        </div>
+      </div>
+      <div class="col-lg-5">
+        <div class="sample lvl-{{ sample.level }}" role="group" aria-label="Example of a link check result">
+          <span class="tag">Example only</span>
+          <p class="small text-secondary mb-2">This is what a result looks like for a made-up link, produced by the same rules that check your links.</p>
+          <div class="url mb-3">{{ sample.url }}</div>
+          <div class="d-flex align-items-center gap-3 mb-3">
+            {% include "partials/_risk_badge.html" with level=sample.level label=sample.label %}
+            <span class="small text-secondary">Rule score {{ sample.score }}/100</span>
+          </div>
+          <ul class="finding-list">
+            {% for f in sample.findings %}<li><i class="bi bi-exclamation-circle-fill" aria-hidden="true"></i><span>{{ f }}</span></li>{% endfor %}
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section" id="features">
+  <div class="container">
+    <div class="section-head"><h2>Five tools, one place to look</h2><p>Each tool tells you what it checked, what it found and, just as important, what it cannot tell you. Built for the scams people in Africa actually receive.</p></div>
+    <div class="module-tabs">
+      <div class="list" role="tablist" aria-label="Tools">
+        <button class="active" id="tab-url" data-bs-toggle="pill" data-bs-target="#pane-url" type="button" role="tab" aria-controls="pane-url" aria-selected="true"><i class="bi bi-link-45deg"></i> URL scanner</button>
+        <button id="tab-msg" data-bs-toggle="pill" data-bs-target="#pane-msg" type="button" role="tab" aria-controls="pane-msg" aria-selected="false"><i class="bi bi-chat-left-text"></i> Message scanner</button>
+        <button id="tab-file" data-bs-toggle="pill" data-bs-target="#pane-file" type="button" role="tab" aria-controls="pane-file" aria-selected="false"><i class="bi bi-file-earmark-lock"></i> File scanner</button>
+        <button id="tab-fraud" data-bs-toggle="pill" data-bs-target="#pane-fraud" type="button" role="tab" aria-controls="pane-fraud" aria-selected="false"><i class="bi bi-cash-stack"></i> Fraud intelligence</button>
+        <button id="tab-inc" data-bs-toggle="pill" data-bs-target="#pane-inc" type="button" role="tab" aria-controls="pane-inc" aria-selected="false"><i class="bi bi-shield-exclamation"></i> Incidents</button>
+      </div>
+      <div class="tab-content sn-card">
+        <div class="tab-pane fade show active" id="pane-url" role="tabpanel" aria-labelledby="tab-url" tabindex="0">
+          <h3>Read a link the way a careful person would</h3>
+          <p class="text-secondary">The scanner looks at the text of the address: whether it uses HTTPS, hides behind a shortener, uses an IP address or look-alike characters, has an unusually long or hyphen-heavy name, or contains bait words like <em>verify</em> and <em>claim</em>.</p>
+          <p class="text-secondary"><strong class="text-white">What it does not do:</strong> visit the site or check a reputation database, so a clean result does not prove a site is genuine.</p>
+          <a class="btn btn-primary" href="{% url 'scan' %}">Check a link</a>
+        </div>
+        <div class="tab-pane fade" id="pane-msg" role="tabpanel" aria-labelledby="tab-msg" tabindex="0">
+          <h3>Find the pressure points in a message</h3>
+          <p class="text-secondary">Paste an SMS, WhatsApp message, email or social media message. The scanner highlights urgency, requests for PINs, passwords or codes, payment and prize language, and links, then explains each one.</p>
+          <p class="text-secondary"><strong class="text-white">What it does not do:</strong> verify who sent it. A message with no indicators can still be a scam.</p>
+          <a class="btn btn-primary" href="{% url 'message_scan' %}">Check a message</a>
+        </div>
+        <div class="tab-pane fade" id="pane-file" role="tabpanel" aria-labelledby="tab-file" tabindex="0">
+          <h3>Look inside a file before you open it</h3>
+          <p class="text-secondary">Drag in a PDF, Word, Excel, CSV, text, HTML, XML, JSON or image file up to 10 MB. You get its type, size and SHA-256 fingerprint, a text preview, and rule-based findings. If ClamAV is installed on the server, antivirus signatures are checked too.</p>
+          <p class="text-secondary"><strong class="text-white">What it does not do:</strong> declare a file safe. Without a signature match the result is “inconclusive”, never “safe”.</p>
+          <a class="btn btn-primary" href="{% url 'document_scan' %}">Inspect a file</a>
+        </div>
+        <div class="tab-pane fade" id="pane-fraud" role="tabpanel" aria-labelledby="tab-fraud" tabindex="0">
+          <h3>Spot unusual money movements</h3>
+          <p class="text-secondary">For finance staff and analysts. Import a spreadsheet of transactions (CSV or Excel), match its columns, review the data, and we check every transaction against clear rules: unusually large amounts, many payments in minutes, repeated payments, odd hours, two places in a short time and more. Each flag comes with the reason and the points behind it.</p>
+          <p class="text-secondary"><strong class="text-white">What it does not do:</strong> say that a transaction <em>is</em> fraud. Unusual is not the same as fraudulent. Only a person who has checked can confirm it, and the platform records that decision. Available to Financial Analyst and Administrator roles.</p>
+          <a class="btn btn-primary" href="{% url 'tx_list' %}">Open fraud tools</a>
+        </div>
+        <div class="tab-pane fade" id="pane-inc" role="tabpanel" aria-labelledby="tab-inc" tabindex="0">
+          <h3>Keep a clear record of what happened</h3>
+          <p class="text-secondary">Flagged results open an incident automatically. You can also report one yourself, set its severity and status, add notes, and follow a dated history through to resolution.</p>
+          <p class="text-secondary"><strong class="text-white">Useful when</strong> you need to show a bank, employer or institution what you found and when.</p>
+          <a class="btn btn-primary" href="{% url 'incidents' %}">Open incidents</a>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section section-alt" id="how">
+  <div class="container">
+    <div class="section-head"><h2>How a check works</h2><p>The same four steps for links, messages and files.</p></div>
+    <ol class="steps">
+      <li><h3>Paste or upload</h3><p>Give it the suspicious link, message or file. Nothing is opened or executed.</p></li>
+      <li><h3>Rules examine it</h3><p>Transparent checks look for known scam patterns and, for files, available antivirus signatures.</p></li>
+      <li><h3>You get reasons</h3><p>A risk level, a rule score and each finding written in plain language, never just a number.</p></li>
+      <li><h3>Act and record</h3><p>Follow the recommended actions, download a PDF report and manage the incident if one was opened.</p></li>
+    </ol>
+  </div>
+</section>
+
+<section class="section" id="threats">
+  <div class="container">
+    <div class="section-head"><h2>The threats we focus on</h2><p>Chosen because they are common in East Africa and across the continent, not because they are fashionable.</p></div>
+    <div class="row g-3">
+      {% for icon, title, body in threats %}
+      <div class="col-md-6 col-lg-4"><div class="sn-card threat"><div class="ico"><i class="bi {{ icon }}"></i></div><div><h3>{{ title }}</h3><p>{{ body }}</p></div></div></div>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+<section class="section section-alt" id="learn">
+  <div class="container">
+    <div class="d-flex flex-wrap justify-content-between align-items-end gap-3 section-head" style="max-width:none">
+      <div style="max-width:620px"><h2>Learn the patterns, not just the tools</h2><p class="mb-0">Short guides written for everyday situations. No jargon.</p></div>
+      <a class="btn btn-outline-light" href="{% url 'education' %}">All guides</a>
+    </div>
+    <div class="row g-3">
+      {% for a in learn %}
+      <div class="col-md-4"><a class="sn-card learn-card" href="{% url 'education_article' a.slug %}"><div class="ico"><i class="bi {{ a.icon }}"></i></div><h3>{{ a.title }}</h3><p>{{ a.summary }}</p><div class="meta"><span><i class="bi bi-clock"></i> {{ a.minutes }} min read</span></div></a></div>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+<section class="section" id="capabilities">
+  <div class="container">
+    <div class="section-head"><h2>What it does today, and what it does not</h2><p>Detection here is rule-based. We say so because overstating a security tool is a risk in itself.</p></div>
+    <div class="sn-card flush"><div class="table-responsive">
+      <table class="table cap-table align-middle">
+        <thead><tr><th scope="col">Capability</th><th scope="col">Status</th><th scope="col">Notes</th></tr></thead>
+        <tbody>
+          <tr><td>URL pattern analysis</td><td class="cap-yes"><i class="bi bi-check-circle-fill"></i> Available</td><td>Analyses address text only. Never visits the site.</td></tr>
+          <tr><td>Message scam indicators</td><td class="cap-yes"><i class="bi bi-check-circle-fill"></i> Available</td><td>Urgency, credential, payment and link rules with highlighted phrases.</td></tr>
+          <tr><td>File inspection and SHA-256</td><td class="cap-yes"><i class="bi bi-check-circle-fill"></i> Available</td><td>Text extraction and rule checks for supported formats.</td></tr>
+          <tr><td>Antivirus signature scan</td><td class="cap-yes"><i class="bi bi-dash-circle"></i> If ClamAV is installed</td><td>Reported on every result, including when it was not run.</td></tr>
+          <tr><td>Transaction anomaly rules (financial roles)</td><td class="cap-yes"><i class="bi bi-check-circle-fill"></i> Available</td><td>Explainable rules with points. Needs enough history per account for the “usual pattern” checks.</td></tr>
+          <tr><td>Incident tracking and PDF reports</td><td class="cap-yes"><i class="bi bi-check-circle-fill"></i> Available</td><td>Status, severity, notes and a dated history.</td></tr>
+          <tr><td>Trained machine-learning detection</td><td class="cap-no"><i class="bi bi-circle"></i> Not yet</td><td>Planned. Every score you see is a rule tally, not a probability. Nothing is updated in real time: transactions are analysed when you import or save them.</td></tr>
+          <tr><td>Live threat-intelligence reputation feeds</td><td class="cap-no"><i class="bi bi-circle"></i> Not yet</td><td>Without one, an unknown bad site can look clean.</td></tr>
+        </tbody>
+      </table>
+    </div></div>
+  </div>
+</section>
+
+<section class="section section-alt" id="privacy">
+  <div class="container">
+    <div class="row g-4 align-items-start">
+      <div class="col-lg-5"><h2>Your data, plainly</h2><p class="text-secondary mt-3">Security tools ask you to share the very things that worry you. Here is exactly what happens to them.</p></div>
+      <div class="col-lg-7">
+        <ul class="finding-list">
+          <li><i class="bi bi-eye-slash" style="color:var(--sn-accent)"></i><span><strong>Links are never visited.</strong> They are analysed as text.</span></li>
+          <li><i class="bi bi-file-earmark-x" style="color:var(--sn-accent)"></i><span><strong>Uploaded files are not kept.</strong> They are processed in a temporary folder and deleted. We keep the file name, size, SHA-256, the findings and a text preview of up to 4,000 characters.</span></li>
+          <li><i class="bi bi-person-lock" style="color:var(--sn-accent)"></i><span><strong>Results belong to your account.</strong> Nobody else can open your history, and you can delete your account and all of it from Settings.</span></li>
+          <li><i class="bi bi-exclamation-triangle" style="color:var(--sn-pop)"></i><span><strong>Do not paste secrets.</strong> Remove real passwords, PINs and one-time codes from a message before checking it.</span></li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section" id="faq">
+  <div class="container" style="max-width:860px">
+    <div class="section-head"><h2>Questions people ask</h2></div>
+    <div class="accordion" id="faqList">
+      {% for q, a in faqs %}
+      <div class="accordion-item">
+        <h3 class="accordion-header"><button class="accordion-button {% if not forloop.first %}collapsed{% endif %}" type="button" data-bs-toggle="collapse" data-bs-target="#faq{{ forloop.counter }}" aria-expanded="{% if forloop.first %}true{% else %}false{% endif %}" aria-controls="faq{{ forloop.counter }}">{{ q }}</button></h3>
+        <div id="faq{{ forloop.counter }}" class="accordion-collapse collapse {% if forloop.first %}show{% endif %}" data-bs-parent="#faqList"><div class="accordion-body text-secondary">{{ a }}</div></div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+<section class="section tight">
+  <div class="container">
+    <div class="cta-band d-flex flex-wrap align-items-center justify-content-between gap-4">
+      <div><h2 class="mb-2">Got something suspicious right now?</h2><p class="mb-0 text-secondary">Check it in under a minute. It is free to start.</p></div>
+      {% if user.is_authenticated %}<a class="btn btn-pop btn-lg" href="{% url 'scan' %}">Check a link</a>{% else %}<a class="btn btn-pop btn-lg" href="{% url 'register' %}">Create a free account</a>{% endif %}
+    </div>
+  </div>
+</section>
+{% endblock %}

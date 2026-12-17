@@ -1,0 +1,27 @@
+{% extends "layouts/app.html" %}{% load fraud_ui %}
+{% block title %}Fraud alerts | SalamaNet AI{% endblock %}
+{% block crumbs %}<li class="breadcrumb-item">Financial fraud</li><li class="breadcrumb-item active" aria-current="page">Fraud alerts</li>{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>Fraud alerts</h1><p>Each alert is a transaction that looked unusual. Review it, decide what it is, and record your decision.</p></div></div>
+<div class="row g-3 mb-3">
+  <div class="col-6 col-lg-3"><div class="sn-card stat lvl-open"><div class="label"><i class="bi bi-circle-fill"></i> Open</div><div class="value">{{ counts.open }}</div></div></div>
+  <div class="col-6 col-lg-3"><div class="sn-card stat lvl-investigating"><div class="label"><i class="bi bi-circle-fill"></i> Being reviewed</div><div class="value">{{ counts.acknowledged }}</div></div></div>
+  <div class="col-6 col-lg-3"><div class="sn-card stat lvl-resolved"><div class="label"><i class="bi bi-circle-fill"></i> Resolved</div><div class="value">{{ counts.resolved }}</div></div></div>
+  <div class="col-6 col-lg-3"><div class="sn-card stat lvl-high"><div class="label"><i class="bi bi-exclamation-octagon"></i> High severity, not resolved</div><div class="value">{{ counts.high }}</div></div></div>
+</div>
+<div class="sn-card flush">
+  <form class="toolbar" method="get" role="search">
+    <div class="search"><i class="bi bi-search"></i><label class="visually-hidden" for="aq">Search alerts</label><input id="aq" class="form-control" type="search" name="q" value="{{ f.q }}" placeholder="Search by reference, account or title"></div>
+    <label class="visually-hidden" for="as">Status</label><select id="as" name="status" class="form-select" data-autosubmit><option value="">Any status</option>{% for k, l in status_choices %}<option value="{{ k }}" {% if f.status == k %}selected{% endif %}>{{ l }}</option>{% endfor %}</select>
+    <label class="visually-hidden" for="asv">Severity</label><select id="asv" name="severity" class="form-select" data-autosubmit><option value="">Any severity</option>{% for k, l in severity_choices %}<option value="{{ k }}" {% if f.severity == k %}selected{% endif %}>{{ l }}</option>{% endfor %}</select>
+    <button class="btn btn-outline-light" type="submit">Search</button>{% if filtered %}<a class="btn btn-ghost" href="{% url 'alert_list' %}">Clear</a>{% endif %}
+  </form>
+  {% if page_obj %}<div class="table-responsive"><table class="table table-hover align-middle"><thead><tr><th scope="col">Alert</th><th scope="col">Severity</th><th scope="col">Status</th><th scope="col" class="text-end">Amount</th><th scope="col">Raised</th><th scope="col"><span class="visually-hidden">Open</span></th></tr></thead><tbody>
+    {% for a in page_obj %}<tr><td><a class="row-link" href="{% url 'alert_detail' a.pk %}">{{ a.title }}</a><span class="sub">{{ a.transaction.reference }}, account {{ a.transaction.account_id }}</span></td>
+      <td><span class="sn-badge lvl-{% if a.severity == 'high' %}high{% else %}medium{% endif %}">{{ a.get_severity_display }}</span></td>
+      <td><span class="sn-badge lvl-{% if a.status == 'resolved' %}resolved{% elif a.status == 'acknowledged' %}investigating{% else %}open{% endif %}">{{ a.get_status_display }}</span>{% if a.resolution %}<span class="sub">{{ a.get_resolution_display }}</span>{% endif %}</td>
+      <td class="text-end text-nowrap">{{ a.transaction.currency }} {{ a.transaction.amount|floatformat:"2g" }}</td><td class="text-secondary text-nowrap">{{ a.created_at|date:"j M Y, H:i" }}</td>
+      <td class="text-end"><a class="btn btn-outline-light btn-sm" href="{% url 'alert_detail' a.pk %}">Review</a></td></tr>{% endfor %}</tbody></table></div>{% include "partials/_pagination.html" %}
+  {% else %}<div class="empty"><div class="icon"><i class="bi {% if filtered %}bi-funnel{% else %}bi-shield-check{% endif %}"></i></div>{% if filtered %}<h3>No alerts match</h3><p>Try different filters.</p><a class="btn btn-outline-light" href="{% url 'alert_list' %}">Clear filters</a>{% else %}<h3>No alerts</h3><p>Alerts appear automatically when imported or added transactions look unusual.</p><a class="btn btn-primary" href="{% url 'tx_list' %}">See transactions</a>{% endif %}</div>{% endif %}
+</div>
+{% endblock %}

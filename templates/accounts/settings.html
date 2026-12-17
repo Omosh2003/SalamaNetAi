@@ -1,0 +1,17 @@
+{% extends "layouts/app.html" %}
+{% load ui %}
+{% block title %}Settings | SalamaNet AI{% endblock %}
+{% block crumbs %}<li class="breadcrumb-item active" aria-current="page">Settings</li>{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>Account settings</h1><p>Security, your data and account removal.</p></div></div>
+<div class="account-grid">
+  <div class="sn-card"><h2 class="h5" style="font-family:var(--sn-font)"><i class="bi bi-key"></i> Password</h2><p class="text-secondary mt-2">Use a long, unique password and keep it out of messages and shared documents.</p><a class="btn btn-outline-light" href="{% url 'password_change' %}">Change password</a></div>
+  <div class="sn-card"><h2 class="h5" style="font-family:var(--sn-font)"><i class="bi bi-person"></i> Profile</h2><p class="text-secondary mt-2">Update your name and email address.</p><a class="btn btn-outline-light" href="{% url 'profile' %}">Edit profile</a></div>
+  <div class="sn-card"><h2 class="h5" style="font-family:var(--sn-font)"><i class="bi bi-download"></i> Your data</h2><p class="text-secondary mt-2">You have {{ s.total }} saved check{{ s.total|pluralize }} and {{ s.incidents_total }} incident{{ s.incidents_total|pluralize }}. Export them any time.</p><a class="btn btn-outline-light" href="{% url 'reports' %}#export">Go to exports</a></div>
+  <div class="sn-card danger-zone"><h2 class="h5" style="font-family:var(--sn-font)"><i class="bi bi-trash"></i> Delete account</h2>
+    <p class="text-secondary mt-2">This permanently removes your account and all checks, files records and incidents. It cannot be undone.</p>
+    <form method="post" action="{% url 'delete_account' %}" data-confirm="Permanently delete your account and all of your history?" data-confirm-title="Delete account" data-confirm-label="Delete my account">{% csrf_token %}
+      <label class="form-label" for="delpw">Enter your password to confirm</label><input id="delpw" class="form-control mb-3" type="password" name="password" autocomplete="current-password" required>
+      <button class="btn btn-outline-danger" type="submit">Delete my account</button></form></div>
+</div>
+{% endblock %}

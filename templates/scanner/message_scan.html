@@ -1,0 +1,40 @@
+{% extends "layouts/app.html" %}{% load ui %}
+{% block title %}Message scanner | SalamaNet AI{% endblock %}
+{% block crumbs %}<li class="breadcrumb-item active" aria-current="page">Message scanner</li>{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>Check a message</h1><p>Paste an SMS, WhatsApp message, email or social media message. Remove real passwords, PINs and codes first.</p></div></div>
+{% steps_bar "Choose what to check|Paste or upload it|Press Analyse|Wait for the analysis|Read the result" 2 %}
+<div class="row g-3">
+  <div class="col-lg-8">
+    <form method="post" class="scan-panel" novalidate>
+      {% csrf_token %}
+      <div class="row g-3">
+        <div class="col-md-5"><label class="form-label" for="{{ form.message_type.id_for_label }}">Where did it arrive?</label>{{ form.message_type }}</div>
+        <div class="col-md-7"><label class="form-label" for="{{ form.subject.id_for_label }}">Subject (emails)</label>{{ form.subject }}</div>
+        <div class="col-12">
+          <div class="d-flex justify-content-between align-items-end"><label class="form-label" for="{{ form.content.id_for_label }}">Message</label><button type="button" class="btn btn-ghost btn-sm" data-paste><i class="bi bi-clipboard"></i> Paste from clipboard</button></div>
+          <textarea name="content" id="{{ form.content.id_for_label }}" class="form-control{% if form.content.errors %} is-invalid{% endif %}" rows="9" minlength="10" maxlength="12000" required data-counter placeholder="Paste the suspicious message here…">{{ form.content.value|default:"" }}</textarea>
+          {% for e in form.content.errors %}<div class="invalid-feedback">{{ e }}</div>{% endfor %}
+          <div class="form-text" id="msgCount" aria-live="polite"></div>
+        </div>
+      </div>
+      <div class="d-flex flex-wrap gap-2 align-items-center mt-3">
+        <button class="btn btn-primary btn-lg" type="submit" data-loading-text="Analysing…"><i class="bi bi-search"></i> Analyse message</button>
+        <span class="small text-secondary ms-sm-2">No example handy?</span>
+        <button type="button" class="chip" data-type="sms" data-example="URGENT: Your M-Pesa account has been suspended. Verify now and send your PIN to restore access within 24 hours: http://mpesa-verify-help.example/login">Try a scam-style example</button>
+        <button type="button" class="chip" data-type="sms" data-example="Hi, are we still meeting at 3pm tomorrow? I will bring the notes.">Try an ordinary message</button>
+      </div>
+    </form>
+    <div class="sn-note mt-3"><strong>What this can and cannot tell you.</strong> It applies transparent text rules. It cannot verify the sender, so a message with no indicators may still be a scam.</div>
+  </div>
+  <div class="col-lg-4">
+    <div class="sn-card"><h2 class="h6" style="font-family:var(--sn-font)">What gets highlighted</h2>
+      <div class="mt-3 d-grid gap-2">
+        <span><mark class="hl hl-urgency">act now</mark> Urgency and pressure</span>
+        <span><mark class="hl hl-credentials">PIN, OTP</mark> Requests for credentials</span>
+        <span><mark class="hl hl-payment">processing fee</mark> Payment and prize language</span>
+        <span><mark class="hl hl-links">https://…</mark> Links</span>
+      </div></div>
+  </div>
+</div>
+{% endblock %}

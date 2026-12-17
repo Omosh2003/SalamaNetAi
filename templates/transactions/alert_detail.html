@@ -1,0 +1,31 @@
+{% extends "layouts/app.html" %}{% load ui fraud_ui %}
+{% block title %}{{ a.title }} | SalamaNet AI{% endblock %}
+{% block crumbs %}<li class="breadcrumb-item">Financial fraud</li><li class="breadcrumb-item"><a href="{% url 'alert_list' %}">Fraud alerts</a></li><li class="breadcrumb-item active" aria-current="page">#{{ a.pk }}</li>{% endblock %}
+{% block content %}
+<div class="page-head"><div><div class="d-flex gap-2 flex-wrap mb-2"><span class="sn-badge lvl-{% if a.severity == 'high' %}high{% else %}medium{% endif %}">{{ a.get_severity_display }} severity</span><span class="sn-badge lvl-{% if a.status == 'resolved' %}resolved{% elif a.status == 'acknowledged' %}investigating{% else %}open{% endif %}">{{ a.get_status_display }}</span>{% if a.resolution %}<span class="sn-badge lvl-low">{{ a.get_resolution_display }}</span>{% endif %}</div><h1>{{ a.title }}</h1><p>Raised {{ a.created_at|date:"j M Y, H:i" }}{% if a.resolved_at %}. Resolved {{ a.resolved_at|date:"j M Y, H:i" }}{% endif %}</p></div>
+<a class="btn btn-outline-light" href="{% url 'tx_detail' t.pk %}"><i class="bi bi-receipt"></i> Open the transaction</a></div>
+<div class="sn-note mb-3"><strong>An alert is a question, not a verdict.</strong> The rules found this transaction unusual. Only a person can decide whether it is fraud.</div>
+<div class="row g-3">
+  <div class="col-lg-7">
+    <div class="sn-card mb-3"><h2 class="h5 mb-3" style="font-family:var(--sn-font)">What was detected and why</h2>
+      <dl class="fact-grid mb-3"><div class="fact"><dt>Transaction</dt><dd>{{ t.reference }}</dd></div><div class="fact"><dt>Amount</dt><dd>{{ t.currency }} {{ t.amount|floatformat:"2g" }}</dd></div><div class="fact"><dt>Account</dt><dd>{{ t.account_id }}</dd></div><div class="fact"><dt>When</dt><dd>{{ t.timestamp|date:"j M Y, H:i" }}</dd></div><div class="fact"><dt>Risk</dt><dd>{% tx_level t.risk_level %}</dd></div></dl>
+      <ul class="finding-list lvl-{% if a.severity == 'high' %}high{% else %}medium{% endif %}">{% for r in a.reasons %}<li><i class="bi bi-exclamation-circle-fill"></i><span><strong>{{ r.title }}</strong> <span class="sn-badge lvl-low ms-1">+{{ r.points }}</span><br>{{ r.detail }}</span></li>{% empty %}<li><span>No reasons are recorded for this alert.</span></li>{% endfor %}</ul></div>
+    <div class="sn-card"><h2 class="h5" style="font-family:var(--sn-font)">What to do next</h2><p class="mt-2">{{ a.recommended_action }}</p>
+      <h2 class="h5 mt-3" style="font-family:var(--sn-font)">What to avoid</h2><ul class="finding-list lvl-low mt-2">{% for x in avoid %}<li><i class="bi bi-slash-circle"></i><span>{{ x }}</span></li>{% endfor %}</ul></div>
+  </div>
+  <div class="col-lg-5">
+    {% if can_manage %}<div class="sn-card mb-3"><h2 class="h5 mb-3" style="font-family:var(--sn-font)">Your decision</h2>
+      {% if a.status == 'open' %}<form method="post" action="{% url 'alert_action' a.pk %}" class="mb-3">{% csrf_token %}<input type="hidden" name="action" value="acknowledge"><button class="btn btn-outline-light w-100" type="submit"><i class="bi bi-eye"></i> I am reviewing this</button></form>{% endif %}
+      {% if a.status != 'resolved' %}<form method="post" action="{% url 'alert_action' a.pk %}">{% csrf_token %}<input type="hidden" name="action" value="resolve">
+        <label class="form-label" for="res">How did it turn out? {% help_tip "Choose 'Confirmed as fraud' only after you have verified it yourself. The system never decides this for you." %}</label>
+        <select id="res" name="resolution" class="form-select mb-2" required><option value="">Choose…</option>{% for k, l in resolutions %}<option value="{{ k }}">{{ l }}</option>{% endfor %}</select>
+        <label class="form-label" for="rn">Note (optional)</label><input id="rn" name="note" class="form-control mb-2" maxlength="500" placeholder="For example: customer confirmed by phone">
+        <button class="btn btn-primary w-100" type="submit">Resolve alert</button></form>
+      {% else %}<form method="post" action="{% url 'alert_action' a.pk %}">{% csrf_token %}<input type="hidden" name="action" value="reopen"><button class="btn btn-outline-light w-100" type="submit"><i class="bi bi-arrow-counterclockwise"></i> Reopen this alert</button></form>{% endif %}
+      <hr class="sn"><form method="post" action="{% url 'alert_action' a.pk %}" class="d-flex gap-2">{% csrf_token %}<input type="hidden" name="action" value="note"><label class="visually-hidden" for="nn">Add a note</label><input id="nn" name="note" class="form-control" maxlength="500" placeholder="Add a note to the history" required><button class="btn btn-outline-light" type="submit">Add</button></form></div>
+    {% elif not own %}<div class="sn-note info mb-3">You can view this alert but only its owner can act on it.</div>
+    {% else %}<div class="sn-note info mb-3">Your role can view alerts but not change them. Ask an administrator for the Financial Analyst role.</div>{% endif %}
+    <div class="sn-card"><h2 class="h5 mb-3" style="font-family:var(--sn-font)">History</h2><ol class="timeline">{% for e in events %}<li class="k-{{ e.kind }}"><div>{{ e.message }}</div><div class="when">{{ e.actor.username|default:"System" }}, {{ e.created_at|date:"j M Y, H:i" }}</div></li>{% endfor %}</ol></div>
+  </div>
+</div>
+{% endblock %}

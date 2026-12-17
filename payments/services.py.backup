@@ -1,0 +1,144 @@
+﻿from datetime import timedelta
+
+from django.db import transaction
+from django.utils import timezone
+
+from .models import Subscription
+
+
+TRIAL_DURATION_DAYS = 90
+
+
+@transaction.atomic
+def create_trial_for_user(user):
+    """
+    Give a newly registered ordinary user one 90-day introductory trial.
+    Existing subscriptions are never overwritten.
+    """
+
+    if user.is_staff or user.is_superuser:
+        return None
+
+    existing_subscription = Subscription.objects.filter(
+        user=user
+    ).exists()
+
+    if existing_subscription:
+        return None
+
+    start_date = timezone.now()
+    end_date = start_date + timedelta(days=TRIAL_DURATION_DAYS)
+
+    return Subscription.objects.create(
+        user=user,
+        membership_type="TRIAL",
+        status="TRIAL",
+        start_date=start_date,
+        end_date=end_date,
+    )
+
+
+def get_current_subscription(user):
+    """
+    Return the user's most recently created subscription.
+    """
+
+    if not user.is_authenticated:
+        return None
+
+    return (
+        Subscription.objects
+        .filter(user=user)
+        .select_related("plan")
+        .order_by("-created_at")
+        .first()
+    )
+
+
+def has_premium_access(user):
+    """
+    Determine whether a user currently has premium platform access.
+
+    Access rules:
+    - Superusers and Administrators retain administrative access.
+    - Trial users must have an unexpired TRIAL subscription.
+    - Founding Members must have an active, unexpired membership.
+    - Paid Members must have an active, unexpired subscription.
+    - Missing or expired subscriptions do not grant premium access.
+
+    A successful Payment record alone never grants access.
+    """
+
+    if not user.is_authenticated:
+        return False
+
+    # Platform administrators retain access to manage the system.
+    if user.is_superuser:
+        return True
+
+    from accounts.roles import ADMIN, get_role
+
+    if get_role(user) == ADMIN:
+        return True
+
+    subscription = get_current_subscription(user)
+
+    if not subscription:
+        return False
+
+    now = timezone.now()
+
+    # Every premium membership must have an explicit expiry date.
+    if not subscription.end_date or subscription.end_date <= now:
+        return False
+
+    if (
+        subscription.membership_type == "TRIAL"
+        and subscription.status == "TRIAL"
+    ):
+        return True
+
+    if (
+        subscription.membership_type == "FOUNDER"
+        and subscription.status == "ACTIVE"
+    ):
+        return True
+
+    if (
+        subscription.membership_type == "PAID"
+        and subscription.status == "ACTIVE"
+    ):
+        return True
+
+    return False
+
+
+def get_subscription_access_details(user):
+    """
+    Return subscription information for dashboards and access messages.
+    """
+
+    subscription = get_current_subscription(user)
+    access = has_premium_access(user)
+
+    if not subscription:
+        return {
+            "subscription": None,
+            "has_access": access,
+            "membership_type": None,
+            "days_remaining": 0,
+        }
+
+    now = timezone.now()
+    days_remaining = 0
+
+    if subscription.end_date and subscription.end_date > now:
+        seconds = (subscription.end_date - now).total_seconds()
+        days_remaining = max(0, (int(seconds) + 86399) // 86400)
+
+    return {
+        "subscription": subscription,
+        "has_access": access,
+        "membership_type": subscription.membership_type,
+        "days_remaining": days_remaining,
+    }

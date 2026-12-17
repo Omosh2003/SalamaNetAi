@@ -1,0 +1,22 @@
+{% extends "layouts/app.html" %}{% load ui %}
+{% block title %}Match columns | SalamaNet AI{% endblock %}
+{% block crumbs %}<li class="breadcrumb-item">Financial fraud</li><li class="breadcrumb-item"><a href="{% url 'import_start' %}">Import</a></li><li class="breadcrumb-item active" aria-current="page">Match columns</li>{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>Match the columns</h1><p>{{ batch.filename }}: {{ batch.total_rows }} rows. Tell us which column holds what. We guessed where we could.</p></div></div>
+{% steps_bar "Choose a file|Match the columns|Check the data|Import" 2 %}
+{% if same_file_before %}<div class="sn-note mb-3"><strong>You have imported this exact file before.</strong> Rows whose reference you already have will be skipped, so nothing is duplicated.</div>{% endif %}
+<div class="sn-card flush mb-3"><div class="sn-card-head"><h2>A look at your file (first rows)</h2></div>
+  <div class="table-responsive"><table class="table table-sm"><thead><tr>{% for c in preview_cols %}<th scope="col">{{ c }}</th>{% endfor %}</tr></thead><tbody>{% for row in preview_rows %}<tr>{% for cell in row %}<td class="text-nowrap">{{ cell|truncatechars:30 }}</td>{% endfor %}</tr>{% endfor %}</tbody></table></div></div>
+<form method="post" novalidate>{% csrf_token %}
+<div class="sn-card mb-3"><h2 class="h5 mb-3" style="font-family:var(--sn-font)">Which column is which?</h2>
+  <div class="row g-3">{% for f in fields %}<div class="col-md-6"><label class="form-label" for="map_{{ f.key }}">{{ f.label }}{% if f.required %} <span class="text-danger" aria-label="required">*</span>{% else %} <span class="text-faint fw-normal">(optional)</span>{% endif %} {% help_tip f.help %}</label>
+    <select id="map_{{ f.key }}" name="map_{{ f.key }}" class="form-select"><option value="">{% if f.required %}Choose a column…{% else %}Not in my file{% endif %}</option>{% for c in columns %}<option value="{{ c }}" {% if c == f.value %}selected{% endif %}>{{ c }}</option>{% endfor %}</select></div>{% endfor %}</div>
+  <hr class="sn my-4">
+  <div class="row g-3"><div class="col-md-4"><label class="form-label" for="currency">Currency to use when a row has none {% help_tip "Used for rows that have no currency column or an empty value. A 3-letter code such as KES." %}</label><input id="currency" name="currency" class="form-control" maxlength="3" value="{{ defaults.currency|default:'KES' }}"></div>
+    <div class="col-md-8 d-flex align-items-end"><div class="form-check"><input class="form-check-input" type="checkbox" id="dayfirst" name="dayfirst" {% if defaults.dayfirst %}checked{% endif %}><label class="form-check-label" for="dayfirst">Dates are written day first (for example 31/12/2026) {% help_tip "Tick this if 05/11/2026 means 5 November. Leave it off if it means May 11." %}</label></div></div></div>
+</div>
+<div class="d-flex gap-2 flex-wrap"><button class="btn btn-primary btn-lg" type="submit" data-loading-text="Checking every row…"><i class="bi bi-clipboard-check"></i> Check the data</button>
+  <button class="btn btn-outline-light btn-lg" type="submit" form="cancelForm">Cancel import</button></div>
+</form>
+<form id="cancelForm" method="post" action="{% url 'import_cancel' batch.pk %}" data-confirm="Cancel this import? The temporary copy of your file will be deleted." data-confirm-title="Cancel import" data-confirm-label="Cancel import" data-no-loading>{% csrf_token %}</form>
+{% endblock %}

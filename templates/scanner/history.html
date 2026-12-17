@@ -1,0 +1,41 @@
+{% extends "layouts/app.html" %}
+{% block title %}History | SalamaNet AI{% endblock %}
+{% block crumbs %}<li class="breadcrumb-item active" aria-current="page">History</li>{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>History</h1><p>Everything you have checked, newest first. Only you can see this.</p></div>
+<a class="btn btn-outline-light" href="{% url 'reports' %}"><i class="bi bi-bar-chart-line"></i> Reports and export</a></div>
+<div class="sn-card flush">
+  <div class="nav-tabs-sn" role="navigation" aria-label="History type">
+    <a href="?tab=url" class="{% if tab == 'url' %}active{% endif %}" {% if tab == 'url' %}aria-current="page"{% endif %}>Links <span class="count">{{ counts.url }}</span></a>
+    <a href="?tab=message" class="{% if tab == 'message' %}active{% endif %}" {% if tab == 'message' %}aria-current="page"{% endif %}>Messages <span class="count">{{ counts.message }}</span></a>
+    <a href="?tab=document" class="{% if tab == 'document' %}active{% endif %}" {% if tab == 'document' %}aria-current="page"{% endif %}>Files <span class="count">{{ counts.document }}</span></a>
+  </div>
+  <form class="toolbar" method="get" role="search">
+    <input type="hidden" name="tab" value="{{ tab }}">
+    <div class="search"><i class="bi bi-search"></i><label class="visually-hidden" for="hq">Search</label><input id="hq" class="form-control" type="search" name="q" value="{{ q }}" placeholder="{% if tab == 'url' %}Search by site or link{% elif tab == 'message' %}Search message text{% else %}Search by file name or SHA-256{% endif %}"></div>
+    <label class="visually-hidden" for="hv">Result filter</label>
+    <select id="hv" name="verdict" class="form-select" data-autosubmit><option value="">All results</option><option value="suspicious" {% if verdict == 'suspicious' %}selected{% endif %}>Flagged only</option><option value="none" {% if verdict == 'none' %}selected{% endif %}>No indicators</option></select>
+    <button class="btn btn-outline-light" type="submit">Search</button>
+    {% if q or verdict %}<a class="btn btn-ghost" href="?tab={{ tab }}">Clear</a>{% endif %}
+  </form>
+  {% if page_obj %}
+  <div class="table-responsive"><table class="table table-hover align-middle">
+    <thead><tr>{% if tab == 'url' %}<th scope="col">Site</th>{% elif tab == 'message' %}<th scope="col">Message</th>{% else %}<th scope="col">File</th>{% endif %}<th scope="col">Result</th><th scope="col">Score</th><th scope="col">Checked</th></tr></thead>
+    <tbody>
+    {% for item in page_obj %}<tr class="lvl-{{ item.risk_level }}">
+      <td>{% if tab == 'url' %}<a class="row-link" href="{% url 'scan_detail' item.id %}">{{ item.normalized_host }}</a><span class="sub text-truncate" style="max-width:420px">{{ item.submitted_url }}</span>
+          {% elif tab == 'message' %}<a class="row-link" href="{% url 'message_detail' item.id %}">{{ item.get_message_type_display }}{% if item.subject %}: {{ item.subject|truncatechars:50 }}{% endif %}</a><span class="sub">{{ item.content|truncatechars:90 }}</span>
+          {% else %}<a class="row-link" href="{% url 'document_detail' item.id %}">{{ item.original_name }}</a><span class="sub">{{ item.detected_type|upper }}, {{ item.file_size|filesizeformat }}</span>{% endif %}</td>
+      <td>{% include "partials/_risk_badge.html" with level=item.risk_level label=item.risk_label %}</td>
+      <td>{{ item.score }}/100</td><td class="text-secondary">{{ item.created_at|date:"j M Y, H:i" }}</td></tr>{% endfor %}
+    </tbody></table></div>
+  {% include "partials/_pagination.html" %}
+  {% else %}
+  <div class="empty">
+    <div class="icon"><i class="bi {% if q or verdict %}bi-funnel{% else %}bi-clock-history{% endif %}"></i></div>
+    {% if q or verdict %}<h3>No matches</h3><p>Nothing in this tab fits your search or filter. Clear them to see everything.</p><a class="btn btn-outline-light" href="?tab={{ tab }}">Clear search</a>
+    {% else %}<h3>Nothing checked yet</h3><p>Results will be listed here after your first check.</p><a class="btn btn-primary" href="{% if tab == 'url' %}{% url 'scan' %}{% elif tab == 'message' %}{% url 'message_scan' %}{% else %}{% url 'document_scan' %}{% endif %}">Run a check</a>{% endif %}
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

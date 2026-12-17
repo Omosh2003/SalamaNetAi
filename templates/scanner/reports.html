@@ -1,0 +1,52 @@
+{% extends "layouts/app.html" %}
+{% load static %}
+{% block title %}Reports | SalamaNet AI{% endblock %}
+{% block crumbs %}<li class="breadcrumb-item active" aria-current="page">Reports</li>{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>Reports and analytics</h1><p>A summary of your own activity. Each analysis also has its own PDF report on its result page.</p></div>
+<button class="btn btn-outline-light" type="button" onclick="window.print()"><i class="bi bi-printer"></i> Print summary</button></div>
+<div class="sn-card mb-3">
+  <h2 class="h5 mb-3" style="font-family:var(--sn-font)">Threat summary</h2>
+  {% if s.total %}
+  <div class="row g-3 text-center">
+    <div class="col-6 col-md-3"><div class="stat"><div class="value">{{ s.total }}</div><div class="hint">Checks in total</div></div></div>
+    <div class="col-6 col-md-3 lvl-none"><div class="stat"><div class="value">{{ s.no_indicators }}</div><div class="hint">No indicators found</div></div></div>
+    <div class="col-6 col-md-3 lvl-medium"><div class="stat"><div class="value">{{ s.suspicious }}</div><div class="hint">Suspicious</div></div></div>
+    <div class="col-6 col-md-3 lvl-critical"><div class="stat"><div class="value">{{ s.malicious }}</div><div class="hint">Malicious signature</div></div></div>
+  </div>
+  <p class="small text-secondary mt-3 mb-0">“No indicators found” means the available rules matched nothing. It is not a safety guarantee. “Malicious” appears only when an antivirus signature matched a file.</p>
+  {% else %}<div class="empty py-3"><div class="icon"><i class="bi bi-clipboard-data"></i></div><h3>No data to report yet</h3><p>Summaries appear after your first check.</p><a class="btn btn-primary" href="{% url 'scan' %}">Run a check</a></div>{% endif %}
+</div>
+{% if s.total %}
+<div class="row g-3 mb-3">
+  <div class="col-lg-8"><div class="sn-card flush"><div class="sn-card-head"><h2>Historical activity, last 30 days</h2></div><div class="sn-card-body"><div class="chart-box"><canvas id="chartActivity" role="img" aria-label="Bar chart of checks per day for the last 30 days"></canvas></div></div></div></div>
+  <div class="col-lg-4"><div class="sn-card flush h-100"><div class="sn-card-head"><h2>Flagged by type</h2></div><div class="sn-card-body"><div class="chart-box"><canvas id="chartTypes" role="img" aria-label="Bar chart comparing checked and flagged links, messages and documents"></canvas></div></div></div></div>
+</div>
+{% endif %}
+<div class="row g-3 mb-3">
+  <div class="col-lg-6"><div class="sn-card"><h2 class="h5 mb-3" style="font-family:var(--sn-font)">Incidents by severity</h2>
+    <div class="d-grid gap-3">
+      {% include "partials/_bar.html" with label="Critical" n=s.incidents_by_severity.critical total=s.incidents_total lvl="critical" %}
+      {% include "partials/_bar.html" with label="High" n=s.incidents_by_severity.high total=s.incidents_total lvl="high" %}
+      {% include "partials/_bar.html" with label="Medium" n=s.incidents_by_severity.medium total=s.incidents_total lvl="medium" %}
+      {% include "partials/_bar.html" with label="Low" n=s.incidents_by_severity.low total=s.incidents_total lvl="low" %}
+    </div></div></div>
+  <div class="col-lg-6"><div class="sn-card h-100"><h2 class="h5 mb-3" id="export" style="font-family:var(--sn-font)">Export your data</h2>
+    <p class="text-secondary">Download your records as CSV to open in Excel or Google Sheets.</p>
+    <div class="d-grid gap-2">
+      <a class="btn btn-outline-light justify-content-between" href="{% url 'export_csv' 'urls' %}"><span><i class="bi bi-link-45deg"></i> Link checks</span><i class="bi bi-download"></i></a>
+      <a class="btn btn-outline-light justify-content-between" href="{% url 'export_csv' 'messages' %}"><span><i class="bi bi-chat-left-text"></i> Message checks</span><i class="bi bi-download"></i></a>
+      <a class="btn btn-outline-light justify-content-between" href="{% url 'export_csv' 'documents' %}"><span><i class="bi bi-file-earmark-lock"></i> File inspections</span><i class="bi bi-download"></i></a>
+      <a class="btn btn-outline-light justify-content-between" href="{% url 'export_csv' 'incidents' %}"><span><i class="bi bi-shield-exclamation"></i> Incidents</span><i class="bi bi-download"></i></a>
+    </div></div></div>
+</div>
+{% if recent_scans or recent_docs or recent_msgs %}
+<div class="sn-card flush"><div class="sn-card-head"><h2>Individual reports</h2><a class="small" href="{% url 'scan_history' %}">Full history</a></div>
+  <div class="table-responsive"><table class="table align-middle"><thead><tr><th scope="col">Item</th><th scope="col">Result</th><th scope="col"><span class="visually-hidden">PDF</span></th></tr></thead><tbody>
+    {% for x in recent_scans %}<tr><td>Link: <a class="row-link" href="{% url 'scan_detail' x.id %}">{{ x.normalized_host }}</a></td><td>{% include "partials/_risk_badge.html" with level=x.risk_level label=x.risk_label %}</td><td class="text-end"><a class="btn btn-outline-light btn-sm" href="{% url 'report_download' 'url' x.id %}">PDF</a></td></tr>{% endfor %}
+    {% for x in recent_msgs %}<tr><td>Message: <a class="row-link" href="{% url 'message_detail' x.id %}">{{ x.get_message_type_display }} #{{ x.id }}</a></td><td>{% include "partials/_risk_badge.html" with level=x.risk_level label=x.risk_label %}</td><td class="text-end"><a class="btn btn-outline-light btn-sm" href="{% url 'report_download' 'message' x.id %}">PDF</a></td></tr>{% endfor %}
+    {% for x in recent_docs %}<tr><td>File: <a class="row-link" href="{% url 'document_detail' x.id %}">{{ x.original_name }}</a></td><td>{% include "partials/_risk_badge.html" with level=x.risk_level label=x.risk_label %}</td><td class="text-end"><a class="btn btn-outline-light btn-sm" href="{% url 'report_download' 'document' x.id %}">PDF</a></td></tr>{% endfor %}
+  </tbody></table></div></div>
+{% endif %}
+{% endblock %}
+{% block scripts %}{% if s.total %}{{ chart|json_script:"chart-data" }}<script src="{% static 'vendor/chart/chart.umd.min.js' %}"></script><script src="{% static 'js/charts.js' %}"></script>{% endif %}{% endblock %}

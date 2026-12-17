@@ -1,0 +1,35 @@
+{% extends "layouts/app.html" %}{% load ui %}
+{% block title %}URL scanner | SalamaNet AI{% endblock %}
+{% block crumbs %}<li class="breadcrumb-item active" aria-current="page">URL scanner</li>{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>Check a link</h1><p>Paste the full address you were sent. We read the text of the link and never open it.</p></div></div>
+{% steps_bar "Choose what to check|Paste or upload it|Press Analyse|Wait for the analysis|Read the result" 2 %}
+<div class="row g-3">
+  <div class="col-lg-8">
+    <div class="scan-panel">
+      <form method="post" data-url-form data-loading-text="Analysing…" novalidate>
+        {% csrf_token %}
+        <label class="form-label" for="{{ form.url.id_for_label }}">Link to check</label>
+        <div class="url-field">{{ form.url }}<button class="btn btn-primary btn-lg" type="submit"><i class="bi bi-search"></i> Analyse link</button></div>
+        <div class="invalid-feedback" data-url-error {% if not form.url.errors %}hidden{% endif %} role="alert">{% for e in form.url.errors %}{{ e }} {% endfor %}</div>
+        <div class="form-text mt-2">If you leave out http or https, we assume https.</div>
+      </form>
+    </div>
+    <div class="sn-note mt-3"><strong>Read this first.</strong> The scanner uses simple rules. It does not look up reputation databases, so a link with no indicators can still be dangerous.</div>
+    <div class="sn-card mt-3">
+      <h2 class="h6" style="font-family:var(--sn-font)">What gets checked</h2>
+      <div class="d-flex flex-wrap gap-2 mt-2">
+        <span class="chip">HTTPS or plain HTTP</span><span class="chip">URL shorteners</span><span class="chip">Raw IP addresses</span><span class="chip">Look-alike (punycode) domains</span><span class="chip">Very long or hyphen-heavy names</span><span class="chip">Bait words such as verify or claim</span>
+      </div>
+    </div>
+  </div>
+  <div class="col-lg-4">
+    <div class="sn-card flush">
+      <div class="sn-card-head"><h2>Recent link checks</h2><a class="small" href="{% url 'scan_history' %}">All</a></div>
+      {% if recent %}
+        <ul class="feed">{% for s in recent %}<li class="lvl-{{ s.risk_level }}"><span class="ico"><i class="bi bi-link-45deg"></i></span><div><a href="{% url 'scan_detail' s.id %}">{{ s.normalized_host }}</a><div class="when">{{ s.risk_label }}, {{ s.created_at|timesince }} ago</div></div></li>{% endfor %}</ul>
+      {% else %}<div class="empty py-4"><p class="mb-0">Your recent checks will appear here.</p></div>{% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}

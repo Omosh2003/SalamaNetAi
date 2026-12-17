@@ -1,0 +1,26 @@
+{% extends "layouts/app.html" %}{% load ui %}
+{% block title %}File result | SalamaNet AI{% endblock %}
+{% block crumbs %}<li class="breadcrumb-item"><a href="{% url 'check_hub' %}">Start a check</a></li><li class="breadcrumb-item active" aria-current="page">Result</li>{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>File result</h1><p>Inspected {{ analysis.created_at|date:"j M Y, H:i" }}</p></div>
+<div class="d-flex gap-2 flex-wrap"><a class="btn btn-primary" href="{% url 'report_download' 'document' analysis.id %}"><i class="bi bi-file-earmark-pdf"></i> Download PDF report</a><a class="btn btn-outline-light" href="{% url 'document_scan' %}">Check another file</a></div></div>
+{% steps_bar "Choose what to check|Paste or upload it|Press Analyse|Wait for the analysis|Read the result" 5 %}
+<div class="sn-card result-hero lvl-{{ analysis.risk_level }} mb-3">
+  <div class="sn-ring" style="--v:{{ analysis.score }}"><div><span><strong>{{ analysis.score }}</strong><small>warning points</small></span></div></div>
+  <div class="meta">{% include "partials/_risk_badge.html" with level=analysis.risk_level label=analysis.risk_label %}
+    <h2>{{ analysis.original_name }}</h2>
+    <p class="text-secondary mb-0">{% if analysis.verdict == 'malicious' %}An antivirus engine recognised this file as known malware. Do not open it.{% elif analysis.verdict == 'suspicious' %}We found warning signs. Treat this file with caution.{% elif analysis.antivirus_ran %}Our checks and the antivirus scan found nothing. That is not a guarantee: new threats can slip through.{% else %}We found no warning signs, but the antivirus check was not available, so we cannot call this file clean. Do not open an untrusted file just because it was not flagged.{% endif %}</p></div>
+</div>
+<div class="row g-3"><div class="col-lg-7">
+  {% include "scanner/_answers.html" with lvl=analysis.risk_level findings=analysis.findings recs=recommendations %}
+  {% if analysis.extracted_text_preview %}<div class="sn-card"><h2 class="h5 mb-3" style="font-family:var(--sn-font)">The text we found inside the file</h2><pre class="scan-preview">{{ analysis.extracted_text_preview }}</pre></div>{% endif %}
+</div><div class="col-lg-5">
+  {% if incident %}<div class="sn-card mb-3"><i class="bi bi-shield-exclamation"></i> <a href="{% url 'incident_detail' incident.id %}">An incident was opened for this result</a></div>{% endif %}
+  <div class="sn-card mb-3"><h2 class="h5 mb-3" style="font-family:var(--sn-font)">About this file</h2>
+    <dl class="fact-grid mb-3"><div class="fact"><dt>Kind of file</dt><dd>{{ analysis.detected_type|upper }}</dd></div><div class="fact"><dt>Size</dt><dd>{{ analysis.file_size|filesizeformat }}</dd></div><div class="fact"><dt>Antivirus scan</dt><dd>{% if analysis.antivirus_ran %}Done{% else %}Not available{% endif %}</dd></div></dl>
+    <div class="form-label">Digital fingerprint {% help_tip "A unique code worked out from the file's contents (called SHA-256). If even one character of the file changes, the code changes completely. It helps you tell whether a file has been altered, and lets others look the file up." %}</div>
+    <div class="hash-box"><code>{{ analysis.sha256 }}</code><button type="button" class="btn btn-outline-light btn-sm" data-copy="{{ analysis.sha256 }}"><i class="bi bi-clipboard"></i> Copy</button></div>
+    <p class="small text-secondary mt-2 mb-0">This file has received a unique digital fingerprint. It helps identify whether the file changes.</p></div>
+  <details class="tech"><summary>Technical details</summary><div class="body"><dl class="fact-grid mb-0"><div class="fact"><dt>Warning points</dt><dd>{{ analysis.score }} of 100</dd></div><div class="fact"><dt>Result</dt><dd>{{ analysis.get_verdict_display }}</dd></div><div class="fact"><dt>Hash algorithm</dt><dd>SHA-256</dd></div></dl></div></details>
+</div></div>
+{% endblock %}

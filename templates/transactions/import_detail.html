@@ -1,0 +1,16 @@
+{% extends "layouts/app.html" %}{% load ui fraud_ui %}
+{% block title %}Import result | SalamaNet AI{% endblock %}
+{% block crumbs %}<li class="breadcrumb-item">Financial fraud</li><li class="breadcrumb-item"><a href="{% url 'import_history' %}">Imports</a></li><li class="breadcrumb-item active" aria-current="page">{{ batch.filename|truncatechars:30 }}</li>{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>Import result</h1><p>{{ batch.filename }}, {{ batch.created_at|date:"j M Y, H:i" }}</p></div><span class="sn-badge lvl-{% if batch.status == 'completed' %}resolved{% elif batch.status == 'failed' or batch.status == 'cancelled' %}high{% else %}open{% endif %}">{{ batch.get_status_display }}</span></div>
+{% if batch.status == 'completed' %}{% steps_bar "Choose a file|Match the columns|Check the data|Import" 5 %}{% endif %}
+<div class="row g-3 mb-3">
+  <div class="col-6 col-lg-3"><div class="sn-card stat"><div class="label">Rows in file</div><div class="value">{{ batch.total_rows }}</div></div></div>
+  <div class="col-6 col-lg-3"><div class="sn-card stat lvl-none"><div class="label"><i class="bi bi-check-circle"></i> Imported</div><div class="value">{{ batch.imported_rows }}</div></div></div>
+  <div class="col-6 col-lg-3"><div class="sn-card stat lvl-high"><div class="label"><i class="bi bi-x-circle"></i> Skipped</div><div class="value">{{ batch.rejected_rows }}</div></div></div>
+  <div class="col-6 col-lg-3"><div class="sn-card stat lvl-medium"><div class="label"><i class="bi bi-flag"></i> Need review</div><div class="value">{{ batch.flagged_rows }}</div></div></div>
+</div>
+{% if flagged %}<div class="sn-card flush mb-3"><div class="sn-card-head"><h2>Highest-risk transactions from this import</h2><a class="small" href="{% url 'alert_list' %}">All alerts</a></div><ul class="feed">{% for t in flagged %}<li><span class="ico lvl-{% if t.risk_level == 'high_risk' %}high{% else %}medium{% endif %}"><i class="bi bi-exclamation-triangle"></i></span><div><a href="{% url 'tx_detail' t.pk %}">{{ t.reference }}: {{ t.currency }} {{ t.amount|floatformat:"2g" }}</a><div class="when">{% for r in t.explanations|slice:":2" %}{{ r.title }}{% if not forloop.last %}; {% endif %}{% endfor %}</div></div></li>{% endfor %}</ul></div>{% endif %}
+{% if batch.problems %}<div class="sn-card flush"><div class="sn-card-head"><h2>Rows that were skipped</h2></div><div class="table-responsive"><table class="table table-sm"><thead><tr><th scope="col">Row</th><th scope="col">Reference</th><th scope="col">Reason</th></tr></thead><tbody>{% for p in batch.problems %}<tr><td>{{ p.row }}</td><td class="mono">{{ p.reference|default:"(blank)" }}</td><td>{{ p.reasons|join:" " }}</td></tr>{% endfor %}</tbody></table></div></div>{% endif %}
+<div class="d-flex gap-2 mt-3"><a class="btn btn-primary" href="{% url 'tx_list' %}?risk_level=high_risk">See transactions</a><a class="btn btn-outline-light" href="{% url 'fraud_analytics' %}">Open analytics</a></div>
+{% endblock %}

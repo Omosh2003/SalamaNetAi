@@ -1,0 +1,21 @@
+{% extends layout %}
+{% block title %}Learning centre | SalamaNet AI{% endblock %}
+{% block crumbs %}<li class="breadcrumb-item active" aria-current="page">Learning centre</li>{% endblock %}
+{% block content %}
+{% if user.is_authenticated %}<div>{% else %}<div class="container section tight">{% endif %}
+<div class="page-head"><div><h1>Learning centre</h1><p>Short, practical guides on the scams and habits that matter most. Each takes about five minutes.</p></div></div>
+<nav class="cat-pills mb-4" aria-label="Topics">
+  <a href="{% url 'education' %}" class="{% if not active %}active{% endif %}" {% if not active %}aria-current="page"{% endif %}>All topics <span class="text-faint">{{ all_count }}</span></a>
+  {% for key, label, icon in categories %}<a href="?category={{ key }}" class="{% if active == key %}active{% endif %}" {% if active == key %}aria-current="page"{% endif %}><i class="bi {{ icon }}"></i> {{ label }}</a>{% endfor %}
+</nav>
+{% if articles %}
+<div class="row g-3">
+  {% for a in articles %}<div class="col-md-6 col-xl-4"><a class="sn-card learn-card" href="{% url 'education_article' a.slug %}"><div class="ico"><i class="bi {{ a.icon }}"></i></div><h2 class="h5" style="font-family:var(--sn-font)">{{ a.title }}</h2><p>{{ a.summary }}</p><div class="meta"><span>{{ a.category_label }}</span><span><i class="bi bi-clock"></i> {{ a.minutes }} min</span></div></a></div>{% endfor %}
+</div>
+{% else %}
+<div class="sn-card empty"><div class="icon"><i class="bi bi-journal-x"></i></div><h3>No guides in this topic yet</h3><p>More are on the way. Browse all topics in the meantime.</p><a class="btn btn-outline-light" href="{% url 'education' %}">Show all topics</a></div>
+{% endif %}
+<div class="sn-card mt-4"><h2 class="h5 mb-3" style="font-family:var(--sn-font)">Five habits worth building today</h2>
+  <div class="row g-3">{% for title, body in tips %}<div class="col-md-6 col-xl"><div class="group-card h-100"><h3>{{ title }}</h3><p class="small text-secondary mb-0">{{ body }}</p></div></div>{% endfor %}</div></div>
+</div>
+{% endblock %}

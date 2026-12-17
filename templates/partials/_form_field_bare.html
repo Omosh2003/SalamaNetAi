@@ -1,0 +1,4 @@
+{% load ui %}<div class="mb-3">
+  {% if password %}<div class="pw-field">{{ field|bs }}<button type="button" class="pw-toggle" data-toggle-password="{{ field.id_for_label }}" aria-label="Show password"><i class="bi bi-eye"></i></button></div>{% else %}{{ field|bs }}{% endif %}
+  {% for e in field.errors %}<div class="invalid-feedback">{{ e }}</div>{% endfor %}
+</div>

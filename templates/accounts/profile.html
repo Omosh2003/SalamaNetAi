@@ -1,0 +1,16 @@
+{% extends "layouts/app.html" %}
+{% block title %}Profile | SalamaNet AI{% endblock %}
+{% block crumbs %}<li class="breadcrumb-item active" aria-current="page">Profile</li>{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>Your profile</h1><p>Your details are used for your account and password recovery only.</p></div></div>
+<div class="row g-3">
+  <div class="col-lg-7"><div class="sn-card"><form method="post" novalidate>{% csrf_token %}
+    <div class="mb-3"><label class="form-label" for="uname">Username</label><input id="uname" class="form-control" value="{{ user.username }}" disabled><div class="form-text">Usernames cannot be changed.</div></div>
+    <div class="row g-3"><div class="col-sm-6">{% include "partials/_form_field.html" with field=form.first_name hide_help=True %}</div><div class="col-sm-6">{% include "partials/_form_field.html" with field=form.last_name hide_help=True %}</div></div>
+    {% include "partials/_form_field.html" with field=form.email hide_help=True %}
+    <button class="btn btn-primary" type="submit" data-loading-text="Saving…">Save changes</button></form></div></div>
+  <div class="col-lg-5"><div class="sn-card"><h2 class="h5 mb-3" style="font-family:var(--sn-font)">Your activity</h2>
+    <dl class="fact-grid"><div class="fact"><dt>Member since</dt><dd>{{ user.date_joined|date:"j M Y" }}</dd></div><div class="fact"><dt>Checks made</dt><dd>{{ s.total }}</dd></div><div class="fact"><dt>Open incidents</dt><dd>{{ s.open_incidents }}</dd></div></dl>
+    <a class="btn btn-outline-light mt-3" href="{% url 'reports' %}">View reports</a></div></div>
+</div>
+{% endblock %}

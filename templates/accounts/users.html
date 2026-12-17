@@ -1,0 +1,29 @@
+{% extends "layouts/app.html" %}
+{% load ui %}
+{% block title %}Users and roles | SalamaNet AI{% endblock %}
+{% block crumbs %}<li class="breadcrumb-item active" aria-current="page">Users and roles</li>{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>Users and roles</h1><p>Decide what each person can do. {{ admins }} active administrator{{ admins|pluralize }}.</p></div><a class="btn btn-outline-light" href="{% url 'audit_log' %}"><i class="bi bi-journal-text"></i> Audit log</a></div>
+<div class="sn-note info mb-3"><strong>The four roles.</strong>
+  {% for r in roles %}<div><strong>{{ r }}:</strong> {{ role_help|get_item:r }}</div>{% endfor %}</div>
+<div class="sn-card flush">
+  <form class="toolbar" method="get" role="search">
+    <div class="search"><i class="bi bi-search"></i><label class="visually-hidden" for="uq">Search users</label><input id="uq" class="form-control" type="search" name="q" value="{{ q }}" placeholder="Search by name, username or email"></div>
+    <label class="visually-hidden" for="ur">Role</label><select id="ur" name="role" class="form-select" data-autosubmit><option value="">Any role</option>{% for r in roles %}<option value="{{ r }}" {% if role == r %}selected{% endif %}>{{ r }}</option>{% endfor %}</select>
+    <button class="btn btn-outline-light" type="submit">Search</button>{% if q or role %}<a class="btn btn-ghost" href="{% url 'users' %}">Clear</a>{% endif %}
+  </form>
+  <div class="table-responsive"><table class="table align-middle">
+    <thead><tr><th scope="col">Person</th><th scope="col">Role</th><th scope="col">Status</th><th scope="col">Joined</th><th scope="col"><span class="visually-hidden">Actions</span></th></tr></thead>
+    <tbody>{% for u in page_obj %}<tr>
+      <td><strong>{{ u.username }}</strong>{% if u == request.user %} <span class="sn-badge lvl-low">You</span>{% endif %}<span class="sub">{{ u.email|default:"no email" }}</span></td>
+      <td>{% if u.is_superuser %}<span class="sn-badge lvl-medium">Administrator (superuser)</span>{% elif u == request.user %}{{ u.role_name }}{% else %}
+        <form method="post" action="{% url 'user_set_role' u.id %}" class="d-flex gap-2">{% csrf_token %}<label class="visually-hidden" for="role{{ u.id }}">Role for {{ u.username }}</label>
+          <select id="role{{ u.id }}" name="role" class="form-select form-select-sm" style="min-width:170px">{% for r in roles %}<option value="{{ r }}" {% if r == u.role_name %}selected{% endif %}>{{ r }}</option>{% endfor %}</select>
+          <button class="btn btn-outline-light btn-sm" type="submit" data-loading-text="Saving…">Save</button></form>{% endif %}</td>
+      <td>{% if u.is_active %}<span class="sn-badge lvl-none">Active</span>{% else %}<span class="sn-badge lvl-high">Deactivated</span>{% endif %}</td>
+      <td class="text-secondary">{{ u.date_joined|date:"j M Y" }}</td>
+      <td class="text-end">{% if u != request.user %}<form method="post" action="{% url 'user_toggle_active' u.id %}" data-confirm="{% if u.is_active %}Deactivate {{ u.username }}? They will no longer be able to log in.{% else %}Reactivate {{ u.username }}?{% endif %}" data-confirm-label="{% if u.is_active %}Deactivate{% else %}Reactivate{% endif %}">{% csrf_token %}<button class="btn btn-sm {% if u.is_active %}btn-outline-danger{% else %}btn-outline-light{% endif %}" type="submit">{% if u.is_active %}Deactivate{% else %}Reactivate{% endif %}</button></form>{% endif %}</td></tr>
+    {% empty %}<tr><td colspan="5" class="text-center text-secondary py-4">No users match.</td></tr>{% endfor %}</tbody></table></div>
+  {% include "partials/_pagination.html" %}
+</div>
+{% endblock %}

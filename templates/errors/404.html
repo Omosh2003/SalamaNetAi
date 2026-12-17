@@ -1,0 +1,13 @@
+{% extends "layouts/public.html" %}
+{% block title %}Page not found | SalamaNet AI{% endblock %}
+{% block content %}
+<div class="container error-page"><div>
+  <div class="error-code" aria-hidden="true">404</div>
+  <h1 class="mb-2">We could not find that page</h1>
+  <p class="text-secondary mx-auto mb-4">The link may be mistyped or the page may have moved. Nothing was submitted or changed.</p>
+  <div class="d-flex gap-2 justify-content-center flex-wrap">
+    <a class="btn btn-primary" href="{% if user.is_authenticated %}{% url 'dashboard' %}{% else %}{% url 'home' %}{% endif %}">{% if user.is_authenticated %}Go to dashboard{% else %}Go to home page{% endif %}</a>
+    <a class="btn btn-outline-light" href="{% url 'education' %}">Open the learning centre</a>
+  </div>
+</div></div>
+{% endblock %}

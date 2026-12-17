@@ -1,0 +1,13 @@
+{% extends "layouts/app.html" %}{% load ui %}
+{% block title %}Start a check | SalamaNet AI{% endblock %}
+{% block crumbs %}<li class="breadcrumb-item active" aria-current="page">Start a check</li>{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>What would you like to check?</h1><p>Pick what you received. We will guide you through it, and explain the result in plain words.</p></div></div>
+{% steps_bar "Choose what to check|Paste or upload it|Press Analyse|Wait for the analysis|Read the result" 1 %}
+<div class="row g-3">
+  <div class="col-md-4"><a class="sn-card learn-card" href="{% url 'scan' %}"><div class="ico"><i class="bi bi-link-45deg"></i></div><h2 class="h5" style="font-family:var(--sn-font)">A website link</h2><p>A link someone sent you by SMS, WhatsApp, email or social media, or a website you are unsure about.</p><div class="meta"><span>Takes about 10 seconds</span></div></a></div>
+  <div class="col-md-4"><a class="sn-card learn-card" href="{% url 'message_scan' %}"><div class="ico"><i class="bi bi-chat-left-text"></i></div><h2 class="h5" style="font-family:var(--sn-font)">A message</h2><p>An SMS, WhatsApp message, email or social media message that asks for money, a code or personal details.</p><div class="meta"><span>Paste the text</span></div></a></div>
+  <div class="col-md-4"><a class="sn-card learn-card" href="{% url 'document_scan' %}"><div class="ico"><i class="bi bi-file-earmark-lock"></i></div><h2 class="h5" style="font-family:var(--sn-font)">A file or attachment</h2><p>An invoice, CV, form or other file you were not expecting. We look inside it without opening it.</p><div class="meta"><span>PDF, Word, Excel and more</span></div></a></div>
+</div>
+{% if perms.transactions.view_transaction %}<div class="sn-card mt-3 d-flex flex-wrap align-items-center justify-content-between gap-3"><div><h2 class="h6 mb-1" style="font-family:var(--sn-font)">Checking money movements instead?</h2><p class="mb-0 text-secondary">Import or review transactions and see which ones look unusual.</p></div><a class="btn btn-outline-light" href="{% url 'tx_list' %}">Go to transactions</a></div>{% endif %}
+{% endblock %}

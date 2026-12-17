@@ -1,0 +1,23 @@
+{% extends "layouts/app.html" %}
+{% block title %}{% if t %}Edit transaction{% else %}Add transaction{% endif %} | SalamaNet AI{% endblock %}
+{% block crumbs %}<li class="breadcrumb-item">Financial fraud</li><li class="breadcrumb-item"><a href="{% url 'tx_list' %}">Transactions</a></li><li class="breadcrumb-item active" aria-current="page">{% if t %}Edit{% else %}Add{% endif %}</li>{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>{% if t %}Edit transaction {{ t.reference }}{% else %}Add a transaction{% endif %}</h1><p>When you save, we analyse it again together with the rest of that account's history.</p></div></div>
+<div class="sn-card" style="max-width:820px">
+<form method="post" novalidate>{% csrf_token %}
+  {% if form.non_field_errors %}<div class="alert alert-danger py-2" role="alert">{{ form.non_field_errors|join:" " }}</div>{% endif %}
+  <div class="row g-3">
+    <div class="col-md-6">{% include "partials/_form_field.html" with field=form.reference %}</div>
+    <div class="col-md-6">{% include "partials/_form_field.html" with field=form.account_id %}</div>
+    <div class="col-md-5">{% include "partials/_form_field.html" with field=form.amount %}</div>
+    <div class="col-md-3">{% include "partials/_form_field.html" with field=form.currency %}</div>
+    <div class="col-md-4">{% include "partials/_form_field.html" with field=form.tx_type %}</div>
+    <div class="col-md-6">{% include "partials/_form_field.html" with field=form.timestamp %}</div>
+    <div class="col-md-6">{% include "partials/_form_field.html" with field=form.status %}</div>
+    <div class="col-md-6">{% include "partials/_form_field.html" with field=form.counterparty %}</div>
+    <div class="col-md-6">{% include "partials/_form_field.html" with field=form.location %}</div>
+    <div class="col-md-6">{% include "partials/_form_field.html" with field=form.channel %}</div>
+  </div>
+  <div class="d-flex gap-2 mt-2"><button class="btn btn-primary" type="submit" data-loading-text="Saving and analysing…">{% if t %}Save changes{% else %}Save and analyse{% endif %}</button><a class="btn btn-outline-light" href="{% if t %}{% url 'tx_detail' t.pk %}{% else %}{% url 'tx_list' %}{% endif %}">Cancel</a></div>
+</form></div>
+{% endblock %}

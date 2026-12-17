@@ -1,0 +1,42 @@
+{% extends "layouts/app.html" %}{% load ui fraud_ui %}
+{% block title %}Transaction {{ t.reference }} | SalamaNet AI{% endblock %}
+{% block crumbs %}<li class="breadcrumb-item">Financial fraud</li><li class="breadcrumb-item"><a href="{% url 'tx_list' %}">Transactions</a></li><li class="breadcrumb-item active" aria-current="page">{{ t.reference }}</li>{% endblock %}
+{% block content %}
+{% with lvl=t.risk_level %}
+<div class="page-head"><div><h1>Transaction {{ t.reference }}</h1><p>{{ t.currency }} {{ t.amount|floatformat:"2g" }} on {{ t.timestamp|date:"j M Y, H:i" }}, account {{ t.account_id }}</p></div>
+{% if own %}<div class="d-flex gap-2 flex-wrap">
+  {% if perms.transactions.change_transaction %}<a class="btn btn-primary" href="{% url 'tx_edit' t.pk %}"><i class="bi bi-pencil"></i> Edit</a>
+  <form method="post" action="{% url 'tx_reanalyse' t.pk %}">{% csrf_token %}<button class="btn btn-outline-light" type="submit" data-loading-text="Analysing…"><i class="bi bi-arrow-repeat"></i> Analyse again</button></form>{% endif %}
+  {% if perms.transactions.delete_transaction %}<form method="post" action="{% url 'tx_delete' t.pk %}" data-confirm="Delete transaction {{ t.reference }}? Any alert for it is deleted too. This cannot be undone." data-confirm-title="Delete transaction" data-confirm-label="Delete">{% csrf_token %}<button class="btn btn-outline-danger" type="submit"><i class="bi bi-trash"></i> Delete</button></form>{% endif %}</div>{% endif %}</div>
+
+<div class="sn-card result-hero lvl-{% if lvl == 'high_risk' %}high{% elif lvl == 'suspicious' %}medium{% elif lvl == 'normal' %}none{% else %}unknown{% endif %} mb-3">
+  <div class="sn-ring" style="--v:{{ t.risk_score|default:0 }}"><div><span><strong>{{ t.risk_score|default:"-" }}</strong><small>risk points</small></span></div></div>
+  <div class="meta">{% tx_level lvl %}
+    <h2>{% if not t.analysed_at %}Not analysed yet{% elif lvl == 'normal' %}Nothing unusual found{% elif lvl == 'suspicious' %}Needs a closer look{% else %}Needs urgent review{% endif %}</h2>
+    <p class="text-secondary mb-0">{{ summary|default:"This transaction has not been analysed yet." }}</p>
+    <p class="small text-faint mt-2 mb-0">The points are a tally of the warning signs below. They are <strong>not</strong> the chance that this is fraud.</p></div>
+</div>
+
+<div class="row g-3">
+  <div class="col-lg-7">
+    <div class="sn-card mb-3"><h2 class="h5 mb-3" style="font-family:var(--sn-font)">Why was it rated this way?</h2>
+      {% if t.explanations %}
+        <ul class="finding-list lvl-{% if lvl == 'high_risk' %}high{% else %}medium{% endif %}">{% for r in t.explanations %}<li><i class="bi bi-exclamation-circle-fill"></i><span><strong>{{ r.title }}</strong> <span class="sn-badge lvl-low ms-1">+{{ r.points }}</span><br>{{ r.detail }}</span></li>{% endfor %}</ul>
+        <p class="small text-secondary mt-3 mb-0"><strong>How the score is worked out:</strong> {% for r in t.explanations %}{{ r.points }}{% if not forloop.last %} + {% endif %}{% endfor %} = {{ points_total }}{% if points_total > 100 %}, capped at 100{% endif %}. A transaction is <em>Suspicious</em> from the first threshold and <em>High risk</em> from the second (you can see and change these in <a href="{% url 'detection_settings' %}">Detection settings</a>).</p>
+      {% elif t.analysed_at %}<p class="text-secondary mb-0">None of the warning signs we check for were found.</p>{% else %}<p class="text-secondary mb-0">Run the analysis to see this.</p>{% endif %}
+      {% if t.baseline == 'insufficient' %}<div class="sn-note info mt-3">This account has too little history to compare against, so checks that rely on its usual pattern could not be applied. {% help_tip "A baseline is what is normal for an account, learned from its own past transactions. It needs several transactions first." %}</div>{% endif %}
+      {% if t.duplicates_in_file %}<div class="sn-note mt-3">{{ t.duplicates_in_file }} other row(s) in the uploaded file used this same reference and were skipped.</div>{% endif %}
+    </div>
+    {% if alert %}<div class="sn-card mb-3"><h2 class="h5" style="font-family:var(--sn-font)">Fraud alert</h2><p class="mb-2">{{ alert.title }}</p><span class="sn-badge lvl-{% if alert.status == 'resolved' %}resolved{% elif alert.status == 'acknowledged' %}investigating{% else %}open{% endif %}">{{ alert.get_status_display }}{% if alert.resolution %}: {{ alert.get_resolution_display }}{% endif %}</span><div class="mt-3"><a class="btn btn-outline-light btn-sm" href="{% url 'alert_detail' alert.pk %}">Open the alert and its history</a></div></div>{% endif %}
+  </div>
+  <div class="col-lg-5">
+    {% if t.analysed_at and lvl != 'normal' %}<div class="sn-card mb-3"><h2 class="h5" style="font-family:var(--sn-font)">What should I do next?</h2><ul class="rec-list mt-3"><li><i class="bi bi-check2-circle"></i><span>{{ action }}</span></li><li><i class="bi bi-check2-circle"></i><span>Record your decision on the alert so there is a clear trail.</span></li></ul>
+      <h2 class="h5 mt-4" style="font-family:var(--sn-font)">What should I avoid?</h2><ul class="finding-list mt-3 lvl-low">{% for a in avoid %}<li><i class="bi bi-slash-circle"></i><span>{{ a }}</span></li>{% endfor %}</ul></div>{% endif %}
+    <details class="tech"><summary>Technical details</summary><div class="body"><dl class="fact-grid mb-0">
+      <div class="fact"><dt>Type</dt><dd>{{ t.get_tx_type_display }}</dd></div><div class="fact"><dt>Status</dt><dd>{{ t.get_status_display }}</dd></div><div class="fact"><dt>Channel</dt><dd>{{ t.get_channel_display }}</dd></div>
+      <div class="fact"><dt>Recipient</dt><dd>{{ t.counterparty|default:"not recorded" }}</dd></div><div class="fact"><dt>Place</dt><dd>{{ t.location|default:"not recorded" }}</dd></div><div class="fact"><dt>Source</dt><dd>{{ t.get_source_display }}</dd></div>
+      <div class="fact"><dt>History for this account</dt><dd>{{ t.baseline|default:"not analysed" }}</dd></div><div class="fact"><dt>Analysed</dt><dd>{{ t.analysed_at|date:"j M Y, H:i"|default:"never" }}</dd></div><div class="fact"><dt>Added by</dt><dd>{{ t.owner.username }}</dd></div></dl></div></details>
+  </div>
+</div>
+{% endwith %}
+{% endblock %}

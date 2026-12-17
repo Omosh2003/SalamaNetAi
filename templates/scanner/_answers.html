@@ -1,0 +1,8 @@
+{% load ui %}<div class="sn-card lvl-{{ lvl }} mb-3"><h2 class="h5 mb-3" style="font-family:var(--sn-font)">In plain words</h2>
+<div class="answer">
+  <div class="q"><i class="bi bi-search" aria-hidden="true"></i><div><h3>What did we find?</h3><p>{{ found }}</p></div></div>
+  <div class="q"><i class="bi bi-question-circle" aria-hidden="true"></i><div><h3>Is anything suspicious?</h3><p>{{ susp }}</p></div></div>
+  <div class="q"><i class="bi bi-lightbulb" aria-hidden="true"></i><div><h3>Why did we reach this conclusion?</h3><ul class="finding-list mt-2">{% for f in findings %}<li><i class="bi {{ lvl|level_icon }}" aria-hidden="true"></i><span>{{ f }}</span></li>{% endfor %}</ul></div></div>
+  <div class="q"><i class="bi bi-check2-circle" aria-hidden="true"></i><div><h3>What should you do next?</h3><ul class="rec-list mt-2">{% for r in recs %}<li><i class="bi bi-check2-circle" aria-hidden="true"></i><span>{{ r }}</span></li>{% endfor %}</ul></div></div>
+  <div class="q"><i class="bi bi-slash-circle" aria-hidden="true"></i><div><h3>What should you avoid?</h3><ul class="finding-list lvl-low mt-2">{% for a in avoid %}<li><i class="bi bi-slash-circle" aria-hidden="true"></i><span>{{ a }}</span></li>{% endfor %}</ul></div></div>
+</div></div>

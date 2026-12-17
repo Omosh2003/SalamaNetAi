@@ -1,0 +1,15 @@
+{% extends "layouts/app.html" %}
+{% block title %}{% if incident %}Update incident{% else %}Report incident{% endif %} | SalamaNet AI{% endblock %}
+{% block crumbs %}<li class="breadcrumb-item"><a href="{% url 'incidents' %}">Incidents</a></li><li class="breadcrumb-item active" aria-current="page">{% if incident %}Update{% else %}Report{% endif %}</li>{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>{% if incident %}Update incident{% else %}Report an incident{% endif %}</h1><p>{% if incident %}Changes to status and severity are added to the history.{% else %}Describe what happened so you and others can follow it through.{% endif %}</p></div></div>
+<div class="sn-card" style="max-width:720px">
+<form method="post" novalidate>
+  {% csrf_token %}
+  {% if form.non_field_errors %}<div class="alert alert-danger py-2" role="alert">{{ form.non_field_errors|join:" " }}</div>{% endif %}
+  {% include "partials/_form_field.html" with field=form.title hide_help=True %}
+  {% include "partials/_form_field.html" with field=form.description hide_help=True %}
+  <div class="row g-3"><div class="col-sm-6">{% include "partials/_form_field.html" with field=form.severity hide_help=True %}</div><div class="col-sm-6">{% include "partials/_form_field.html" with field=form.status hide_help=True %}</div></div>
+  <div class="d-flex gap-2"><button class="btn btn-primary" type="submit" data-loading-text="Saving…">{% if incident %}Save changes{% else %}Report incident{% endif %}</button><a class="btn btn-outline-light" href="{% if incident %}{% url 'incident_detail' incident.id %}{% else %}{% url 'incidents' %}{% endif %}">Cancel</a></div>
+</form></div>
+{% endblock %}

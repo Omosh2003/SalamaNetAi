@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block body %}
+<div class="auth-wrap">
+  <aside class="auth-side">
+    <a class="brand p-0" href="{% url 'home' %}">{% include "partials/_brand.html" with uid="auth" %}</a>
+    <div>
+      <h1 class="mb-3" style="max-width:16ch">{% block side_title %}Check it before you click it.{% endblock %}</h1>
+      <ul class="auth-points">
+        <li><i class="bi bi-link-45deg"></i><div><b>Links, messages and files</b><span>Paste something suspicious and get plain-language reasons.</span></div></li>
+        <li><i class="bi bi-eye-slash"></i><div><b>Your links are never visited</b><span>URLs are analysed as text. Files are inspected temporarily and not kept.</span></div></li>
+        <li><i class="bi bi-shield-exclamation"></i><div><b>Track what you find</b><span>Flagged results open incidents you can manage to resolution.</span></div></li>
+      </ul>
+    </div>
+    <p class="small text-secondary mb-0">Your Digital Safety. Our Intelligence.<br>Rule-based guidance, not a guarantee of safety.</p>
+  </aside>
+  <main id="main" class="auth-main">
+    <div class="auth-card">
+      <a class="brand auth-mobile-brand p-0" href="{% url 'home' %}">{% include "partials/_brand.html" with uid="authm" %}</a>
+      {% block content %}{% endblock %}
+    </div>
+  </main>
+</div>
+{% endblock %}

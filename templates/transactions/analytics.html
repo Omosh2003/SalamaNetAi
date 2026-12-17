@@ -1,0 +1,40 @@
+{% extends "layouts/app.html" %}{% load static ui fraud_ui %}
+{% block title %}Fraud analytics | SalamaNet AI{% endblock %}
+{% block crumbs %}<li class="breadcrumb-item">Financial fraud</li><li class="breadcrumb-item active" aria-current="page">Analytics</li>{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>Fraud analytics</h1><p>What your transaction data shows. Every number is counted from your own records.</p></div>
+<div class="d-flex gap-2 flex-wrap"><a class="btn btn-primary" href="{% url 'fraud_report' %}"><i class="bi bi-file-earmark-pdf"></i> Download PDF report</a><a class="btn btn-outline-light" href="{% url 'tx_export' %}"><i class="bi bi-download"></i> Export CSV</a>{% if perms.transactions.configure_detection %}<a class="btn btn-outline-light" href="{% url 'detection_settings' %}"><i class="bi bi-sliders"></i> Detection settings</a>{% endif %}</div></div>
+{% if s.total %}
+<div class="row g-3 mb-3">
+  <div class="col-6 col-lg"><div class="sn-card stat"><div class="label"><i class="bi bi-list-ul"></i> Transactions</div><div class="value">{{ s.total }}</div><div class="hint">{{ s.analysed }} analysed</div></div></div>
+  <div class="col-6 col-lg"><div class="sn-card stat lvl-none"><div class="label"><i class="bi bi-check-circle"></i> Normal</div><div class="value">{{ s.normal }}</div></div></div>
+  <div class="col-6 col-lg"><div class="sn-card stat lvl-medium"><div class="label"><i class="bi bi-exclamation-triangle"></i> Suspicious</div><div class="value">{{ s.suspicious }}</div></div></div>
+  <div class="col-6 col-lg"><div class="sn-card stat lvl-high"><div class="label"><i class="bi bi-exclamation-octagon"></i> High risk</div><div class="value">{{ s.high_risk }}</div></div></div>
+  <div class="col-12 col-lg"><div class="sn-card stat"><div class="label"><i class="bi bi-bell"></i> Open alerts</div><div class="value">{{ alert_counts.open|add:alert_counts.acknowledged }}</div><div class="hint">{{ alert_counts.resolved }} resolved</div></div></div>
+</div>
+<div class="row g-3 mb-3">
+  <div class="col-md-6"><div class="sn-card"><div class="label text-secondary mb-2">Total value</div>{% for v in s.value_by_currency %}<div class="display-font" style="font-size:1.6rem;font-weight:700">{{ v.currency }} {{ v.value|floatformat:"2g" }}</div>{% endfor %}</div></div>
+  <div class="col-md-6"><div class="sn-card lvl-medium"><div class="label text-secondary mb-2">Value of flagged transactions {% help_tip "The combined amount of transactions marked Suspicious or High risk. They are unusual, not proven fraud." %}</div>{% for v in s.flagged_value_by_currency %}<div class="display-font" style="font-size:1.6rem;font-weight:700;color:var(--sn-medium)">{{ v.currency }} {{ v.value|floatformat:"2g" }}</div>{% empty %}<div class="display-font" style="font-size:1.6rem;font-weight:700">0</div>{% endfor %}</div></div>
+</div>
+<div class="row g-3 mb-3">
+  <div class="col-lg-8"><div class="sn-card flush h-100"><div class="sn-card-head"><h2>Transaction activity, last 30 days</h2></div><div class="sn-card-body"><div class="chart-box"><canvas id="chartTxActivity" role="img" aria-label="Bar chart of transactions per day, with flagged ones highlighted"></canvas></div></div></div></div>
+  <div class="col-lg-4"><div class="sn-card flush h-100"><div class="sn-card-head"><h2>Risk levels</h2></div><div class="sn-card-body"><div class="chart-box sm"><canvas id="chartDistribution" role="img" aria-label="Doughnut chart: {{ s.normal }} normal, {{ s.suspicious }} suspicious, {{ s.high_risk }} high risk"></canvas></div></div></div></div>
+</div>
+<div class="row g-3 mb-3">
+  <div class="col-lg-6"><div class="sn-card flush h-100"><div class="sn-card-head"><h2>Busiest hours</h2></div><div class="sn-card-body"><div class="chart-box sm"><canvas id="chartHourly" role="img" aria-label="Bar chart of transactions by hour of the day"></canvas></div></div></div></div>
+  <div class="col-lg-6"><div class="sn-card flush h-100"><div class="sn-card-head"><h2>How amounts are spread {% help_tip "Each bar is a band of amounts. The bands get wider as amounts get bigger so that both small and large payments are visible." %}</h2></div><div class="sn-card-body"><div class="chart-box sm"><canvas id="chartAmounts" role="img" aria-label="Bar chart of how many transactions fall in each amount band"></canvas></div></div></div></div>
+</div>
+<div class="row g-3 mb-3">
+  <div class="col-lg-7"><div class="sn-card h-100"><h2 class="h5 mb-3" style="font-family:var(--sn-font)">What stands out</h2><ul class="finding-list lvl-low">{% for i in s.insights %}<li><i class="bi bi-lightbulb"></i><span>{{ i }}</span></li>{% endfor %}</ul></div></div>
+  <div class="col-lg-5"><div class="sn-card h-100"><h2 class="h5 mb-3" style="font-family:var(--sn-font)">Warning signs seen most</h2>{% if s.rules %}<ul class="legend-list">{% for r in s.rules %}<li><span class="sn-dot lvl-medium"></span> {{ r.label }} <b>{{ r.count }}</b></li>{% endfor %}</ul>{% else %}<p class="text-secondary mb-0">No warning signs were triggered.</p>{% endif %}
+    {% if s.accounts.insufficient %}<hr class="sn"><p class="small text-secondary mb-0"><strong>{{ s.accounts.established }}</strong> account{{ s.accounts.established|pluralize }} {{ s.accounts.established|pluralize:"has,have" }} enough history to compare against; <strong>{{ s.accounts.insufficient }}</strong> {{ s.accounts.insufficient|pluralize:"has,have" }} not.</p>{% endif %}</div></div>
+</div>
+{% if s.top_accounts %}<div class="sn-card flush mb-3"><div class="sn-card-head"><h2>Accounts with the most flagged transactions</h2></div><div class="table-responsive"><table class="table align-middle"><thead><tr><th scope="col">Account</th><th scope="col" class="text-end">Flagged</th><th scope="col" class="text-end">Flagged value</th><th scope="col" class="text-end">Highest score</th><th scope="col"><span class="visually-hidden">Open</span></th></tr></thead><tbody>
+  {% for a in s.top_accounts %}<tr><td>{{ a.account_id }}</td><td class="text-end">{{ a.flagged }}</td><td class="text-end">{{ a.value|floatformat:"2g" }}</td><td class="text-end">{{ a.max_score }}</td><td class="text-end"><a class="btn btn-outline-light btn-sm" href="{% url 'tx_list' %}?account_id={{ a.account_id|urlencode }}">See transactions</a></td></tr>{% endfor %}</tbody></table></div></div>{% endif %}
+{% if recent_alerts %}<div class="sn-card flush"><div class="sn-card-head"><h2>Recent open alerts</h2><a class="small" href="{% url 'alert_list' %}">All alerts</a></div><ul class="feed">{% for a in recent_alerts %}<li class="lvl-{% if a.severity == 'high' %}high{% else %}medium{% endif %}"><span class="ico"><i class="bi bi-exclamation-triangle"></i></span><div><a href="{% url 'alert_detail' a.pk %}">{{ a.title }}</a><div class="when">{{ a.created_at|timesince }} ago</div></div></li>{% endfor %}</ul></div>{% endif %}
+<p class="small text-secondary mt-3">This analysis uses transparent rules, not machine learning. A risk score is a tally of warning signs, not the chance of fraud, and a flagged transaction is unusual rather than proven fraudulent.</p>
+{% else %}
+<div class="sn-card empty"><div class="icon"><i class="bi bi-graph-up"></i></div><h3>No transactions to analyse yet</h3><p>Import a spreadsheet or add a transaction and this page will show real totals, charts and what stands out. Nothing here is made up.</p><a class="btn btn-primary" href="{% url 'import_start' %}">Import a file</a></div>
+{% endif %}
+{% endblock %}
+{% block scripts %}{% if s.total %}{{ chart|json_script:"chart-data" }}<script src="{% static 'vendor/chart/chart.umd.min.js' %}"></script><script src="{% static 'js/charts.js' %}"></script>{% endif %}{% endblock %}

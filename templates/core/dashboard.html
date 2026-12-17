@@ -1,0 +1,133 @@
+{% extends "layouts/app.html" %}
+{% load static ui fraud_ui %}
+{% block title %}Dashboard | SalamaNet AI{% endblock %}
+{% block crumbs %}<li class="breadcrumb-item active" aria-current="page">Overview</li>{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>Welcome back, {{ user.first_name|default:user.username }}</h1><p>Here is what your checks have found so far.</p></div>
+  <div class="d-flex gap-2 flex-wrap"><a class="btn btn-primary" href="{% url 'check_hub' %}"><i class="bi bi-plus-lg"></i> New check</a><a class="btn btn-outline-light" href="{% url 'incident_create' %}"><i class="bi bi-flag"></i> Report incident</a></div>
+</div>
+
+
+{% if welcome %}<div class="modal fade" id="welcomeModal" tabindex="-1" aria-labelledby="welcomeTitle" aria-hidden="true"><div class="modal-dialog modal-dialog-centered modal-lg"><div class="modal-content">
+  <div class="modal-header"><h2 class="modal-title" id="welcomeTitle">Welcome to SalamaNet AI</h2><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button></div>
+  <div class="modal-body"><p class="lead mb-3">Your Digital Safety. Our Intelligence.</p><p>SalamaNet AI helps you decide whether something is a scam, and tells you why, in plain words. Here is what you can do:</p>
+    <div class="row g-3"><div class="col-md-4"><div class="group-card h-100"><h3><i class="bi bi-link-45deg"></i> Check a link</h3><p class="small text-secondary mb-0">Paste a link from an SMS, WhatsApp or email. We never open it.</p></div></div>
+    <div class="col-md-4"><div class="group-card h-100"><h3><i class="bi bi-chat-left-text"></i> Check a message</h3><p class="small text-secondary mb-0">Paste a message and we highlight the pushy or risky parts.</p></div></div>
+    <div class="col-md-4"><div class="group-card h-100"><h3><i class="bi bi-file-earmark-lock"></i> Check a file</h3><p class="small text-secondary mb-0">Upload an attachment and we look inside without opening it.</p></div></div></div>
+    <p class="mt-3 mb-0 text-secondary">{% if fraud is not None %}Your role also includes the <strong>financial fraud tools</strong>: import transactions and see which ones look unusual.{% endif %} Look for the small <span class="help-tip" style="cursor:default">?</span> buttons: they explain technical words. Results are guidance, never a guarantee.</p></div>
+  <div class="modal-footer"><a class="btn btn-outline-light" href="{% url 'education' %}">Open the learning centre</a><button type="button" class="btn btn-primary" data-bs-dismiss="modal">Got it, show me around</button></div></div></div></div>{% endif %}
+{% if show_checklist %}<div class="sn-card mb-3" id="checklistCard"><div class="d-flex justify-content-between align-items-start gap-3 mb-3"><div><h2 class="h5 mb-1" style="font-family:var(--sn-font)">Getting started</h2><p class="text-secondary mb-0 small">A few things to try. Ticks appear as you do them.</p></div><button type="button" class="btn btn-ghost btn-sm" data-dismiss-checklist>Hide this</button></div>
+  <ul class="checklist">{% for c in checklist %}<li class="{% if c.done %}done{% endif %}"><span class="tick">{% if c.done %}<i class="bi bi-check"></i>{% endif %}</span><a href="{% url c.url %}" class="text-decoration-none flex-grow-1">{{ c.label }}</a>{% if c.done %}<span class="small text-secondary">Done</span>{% endif %}</li>{% endfor %}</ul></div>{% endif %}
+<div class="row g-3 mb-3">
+  <div class="col-6 col-xl-3"><div class="sn-card stat"><div class="label"><i class="bi bi-search"></i> Total checks</div><div class="value">{{ s.total }}</div><div class="hint">{{ s.totals.url }} links, {{ s.totals.message }} messages, {{ s.totals.document }} files</div></div></div>
+  <div class="col-6 col-xl-3"><div class="sn-card stat lvl-none"><div class="label"><i class="bi bi-circle"></i> No indicators found</div><div class="value">{{ s.no_indicators }}</div><div class="hint">Not proof of safety</div></div></div>
+  <div class="col-6 col-xl-3"><div class="sn-card stat lvl-medium"><div class="label"><i class="bi bi-exclamation-circle"></i> Suspicious</div><div class="value">{{ s.suspicious }}</div><div class="hint">Rules flagged these</div></div></div>
+  <div class="col-6 col-xl-3"><div class="sn-card stat lvl-critical"><div class="label"><i class="bi bi-x-octagon"></i> Malicious signatures</div><div class="value">{{ s.malicious }}</div><div class="hint">Antivirus matches on files only</div></div></div>
+</div>
+
+<div class="row g-3 mb-3">
+  <div class="col-lg-8">
+    <div class="sn-card flush h-100">
+      <div class="sn-card-head"><h2>Checks in the last 14 days</h2></div>
+      <div class="sn-card-body">
+        {% if s.total %}
+          <div class="chart-box"><canvas id="chartActivity" role="img" aria-label="Bar chart of checks per day for the last 14 days"></canvas></div>
+        {% else %}
+          <div class="empty"><div class="icon"><i class="bi bi-bar-chart"></i></div><h3>No activity yet</h3><p>Your daily activity will appear here after your first check.</p><a class="btn btn-primary" href="{% url 'scan' %}">Run your first check</a></div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+  <div class="col-lg-4">
+    <div class="sn-card flush h-100">
+      <div class="sn-card-head"><h2>Threat distribution</h2></div>
+      <div class="sn-card-body">
+        {% if s.total %}
+          <div class="chart-box sm"><canvas id="chartDistribution" role="img" aria-label="Doughnut chart: {{ s.no_indicators }} no indicators, {{ s.suspicious }} suspicious, {{ s.malicious }} malicious signature"></canvas></div>
+          <ul class="legend-list mt-3">
+            <li><span class="sn-dot lvl-none"></span> No indicators found <b>{{ s.no_indicators }}</b></li>
+            <li><span class="sn-dot lvl-medium"></span> Suspicious <b>{{ s.suspicious }}</b></li>
+            <li><span class="sn-dot lvl-critical"></span> Malicious signature <b>{{ s.malicious }}</b></li>
+          </ul>
+        {% else %}
+          <div class="empty py-4"><div class="icon"><i class="bi bi-pie-chart"></i></div><p class="mb-0">The breakdown appears once you have results.</p></div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+
+{% if fraud is not None %}
+<div class="sn-card flush mb-3"><div class="sn-card-head"><h2>Financial fraud overview</h2><a class="small" href="{% url 'fraud_analytics' %}">Open analytics</a></div>
+  {% if fraud.total %}<div class="sn-card-body"><div class="row g-3 mb-3"><div class="col-4"><div class="stat"><div class="label"><i class="bi bi-cash-stack"></i> Transactions</div><div class="value" style="font-size:1.8rem">{{ fraud.total }}</div></div></div>
+    <div class="col-4"><div class="stat lvl-medium"><div class="label"><i class="bi bi-flag"></i> Flagged</div><div class="value" style="font-size:1.8rem">{{ fraud.flagged }}</div></div></div>
+    <div class="col-4"><div class="stat lvl-high"><div class="label"><i class="bi bi-bell"></i> Open alerts</div><div class="value" style="font-size:1.8rem">{{ fraud.open }}</div></div></div></div>
+    <div class="row g-3"><div class="col-lg-6"><h3 class="h6 mb-2" style="font-family:var(--sn-font)">Recent alerts</h3>{% if fraud.recent_alerts %}<ul class="feed" style="margin:0 -1.4rem">{% for a in fraud.recent_alerts %}<li class="lvl-{% if a.severity == 'high' %}high{% else %}medium{% endif %}"><span class="ico"><i class="bi bi-exclamation-triangle"></i></span><div><a href="{% url 'alert_detail' a.pk %}">{{ a.title|truncatechars:60 }}</a><div class="when">{{ a.created_at|timesince }} ago</div></div></li>{% endfor %}</ul>{% else %}<p class="text-secondary small mb-0">No open alerts.</p>{% endif %}</div>
+    <div class="col-lg-6"><h3 class="h6 mb-2" style="font-family:var(--sn-font)">Recent transactions</h3><ul class="feed" style="margin:0 -1.4rem">{% for t in fraud.recent_tx %}<li><span class="ico">{% tx_level t.risk_level %}</span><div><a href="{% url 'tx_detail' t.pk %}">{{ t.reference }}: {{ t.currency }} {{ t.amount|floatformat:"2g" }}</a><div class="when">{{ t.timestamp|date:"j M, H:i" }}</div></div></li>{% endfor %}</ul></div></div></div>
+  {% else %}<div class="empty py-4"><div class="icon"><i class="bi bi-cash-stack"></i></div><h3>No transactions yet</h3><p>Import a spreadsheet and we will show which transactions look unusual, and why.</p><a class="btn btn-primary" href="{% if perms.transactions.import_transactions %}{% url 'import_start' %}{% else %}{% url 'tx_list' %}{% endif %}">{% if perms.transactions.import_transactions %}Import transactions{% else %}Open transactions{% endif %}</a></div>{% endif %}</div>
+{% endif %}
+<div class="row g-3 mb-3">
+  <div class="col-lg-7">
+    <div class="sn-card" data-quickscan>
+      <h2 class="h5 mb-3" style="font-family:var(--sn-font)">Quick check</h2>
+      <div class="quick-tabs" role="tablist" aria-label="Quick check type">
+        <button type="button" class="active" role="tab" aria-selected="true" data-qs-tab="url">Link</button>
+        <button type="button" role="tab" aria-selected="false" data-qs-tab="message">Message</button>
+      </div>
+      <div data-qs-panel="url">
+        <form data-quickscan-form="url" data-api="{% url 'api-url-scan' %}" data-detail="{% url 'scan_detail' 0 %}" novalidate>
+          <div class="url-field"><label class="visually-hidden" for="qsUrl">Link to check</label><input id="qsUrl" class="form-control" type="text" name="url" inputmode="url" autocomplete="off" spellcheck="false" placeholder="https://example.com/login"><button class="btn btn-primary" type="submit">Check link</button></div>
+        </form>
+      </div>
+      <div data-qs-panel="message" hidden>
+        <form data-quickscan-form="message" data-api="{% url 'api-message-scan' %}" data-detail="{% url 'message_detail' 0 %}" novalidate>
+          <div class="row g-2">
+            <div class="col-sm-4"><label class="visually-hidden" for="qsType">Message type</label><select id="qsType" name="message_type" class="form-select"><option value="sms">SMS</option><option value="whatsapp">WhatsApp</option><option value="email">Email</option><option value="social">Social media</option></select></div>
+            <div class="col-12"><label class="visually-hidden" for="qsText">Message</label><textarea id="qsText" name="content" class="form-control" rows="3" maxlength="12000" placeholder="Paste the message here"></textarea></div>
+          </div>
+          <button class="btn btn-primary mt-2" type="submit">Check message</button>
+        </form>
+      </div>
+      <div data-qs-result hidden aria-live="polite"></div>
+      <p class="small text-secondary mt-3 mb-0">Links are analysed as text and never opened. Results are saved to your history.</p>
+    </div>
+  </div>
+  <div class="col-lg-5">
+    <div class="sn-card flush h-100">
+      <div class="sn-card-head"><h2>Recommended next steps</h2></div>
+      {% for r in recommendations %}
+        <div class="rec"><i class="bi {{ r.icon }}" aria-hidden="true"></i><div><h3>{{ r.title }}</h3><p>{{ r.body }}</p><a class="btn btn-outline-light btn-sm" href="{{ r.url }}">{{ r.cta }}</a></div></div>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+
+<div class="row g-3">
+  <div class="col-lg-7">
+    <div class="sn-card flush h-100">
+      <div class="sn-card-head"><h2>Recent security activity</h2><a class="small" href="{% url 'scan_history' %}">View history</a></div>
+      {% if activity %}
+      <ul class="feed">
+        {% for a in activity %}<li class="lvl-{{ a.level }}"><span class="ico"><i class="bi {{ a.icon }}"></i></span><div><a href="{{ a.url }}">{{ a.text }}</a><div class="when">{{ a.detail }}, {{ a.when|timesince }} ago</div></div></li>{% endfor %}
+      </ul>
+      {% else %}
+        <div class="empty"><div class="icon"><i class="bi bi-activity"></i></div><h3>Nothing here yet</h3><p>Links, messages, files and incidents you handle will be listed here.</p></div>
+      {% endif %}
+    </div>
+  </div>
+  <div class="col-lg-5">
+    <div class="sn-card h-100">
+      <h2 class="h5 mb-3" style="font-family:var(--sn-font)">Incidents</h2>
+      <div class="d-flex align-items-baseline gap-2"><span class="display-font" style="font-size:2.4rem;font-weight:700">{{ s.open_incidents }}</span><span class="text-secondary">open of {{ s.incidents_total }} total</span></div>
+      <div class="mt-3 d-grid gap-2">
+        <div class="d-flex justify-content-between"><span><span class="sn-dot lvl-open me-2"></span>Open</span><b>{{ s.incidents_by_status.open }}</b></div>
+        <div class="d-flex justify-content-between"><span><span class="sn-dot lvl-investigating me-2"></span>Investigating</span><b>{{ s.incidents_by_status.investigating }}</b></div>
+        <div class="d-flex justify-content-between"><span><span class="sn-dot lvl-resolved me-2"></span>Resolved</span><b>{{ s.incidents_by_status.resolved }}</b></div>
+      </div>
+      <a class="btn btn-outline-light mt-4" href="{% url 'incidents' %}">Manage incidents</a>
+    </div>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}{% if s.total %}{{ chart|json_script:"chart-data" }}<script src="{% static 'vendor/chart/chart.umd.min.js' %}"></script><script src="{% static 'js/charts.js' %}"></script>{% endif %}{% endblock %}

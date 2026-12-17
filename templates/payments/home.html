@@ -1,0 +1,285 @@
+{% extends "layouts/app.html" %}
+
+{% block content %}
+<div class="container-fluid py-4">
+
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-4">
+        <div>
+            <h2 class="fw-bold mb-1">Payments &amp; Billing</h2>
+            <p class="text-muted mb-0">
+                Manage your SalamaNet AI subscription and payments.
+            </p>
+        </div>
+        <span class="badge bg-success-subtle text-success px-3 py-2 rounded-pill">
+            Secure Billing
+        </span>
+    </div>
+
+    <!-- Subscription overview -->
+    <div class="card border-0 shadow-sm rounded-4 mb-4">
+        <div class="card-body p-4">
+            <h5 class="fw-bold mb-3">Subscription Overview</h5>
+
+            {% if subscription %}
+                <div class="row g-3">
+                    <div class="col-md-4">
+                        <small class="text-muted">Membership</small>
+                        <h5 class="fw-bold">
+                            {{ subscription.get_membership_type_display }}
+                        </h5>
+                    </div>
+
+                    <div class="col-md-4">
+                        <small class="text-muted">Status</small>
+                        <h5 class="fw-bold">
+                            {{ subscription.get_status_display }}
+                        </h5>
+                    </div>
+
+                    <div class="col-md-4">
+                        <small class="text-muted">Plan</small>
+                        <h5 class="fw-bold">
+                            {% if subscription.plan %}
+                                {{ subscription.plan.name }}
+                            {% else %}
+                                No paid plan selected
+                            {% endif %}
+                        </h5>
+                    </div>
+
+                    <div class="col-md-4">
+                        <small class="text-muted">Start Date</small>
+                        <p class="mb-0">
+                            {{ subscription.start_date|date:"d M Y" }}
+                        </p>
+                    </div>
+
+                    <div class="col-md-4">
+                        <small class="text-muted">End Date</small>
+                        <p class="mb-0">
+                            {% if subscription.end_date %}
+                                {{ subscription.end_date|date:"d M Y" }}
+                            {% else %}
+                                Not specified
+                            {% endif %}
+                        </p>
+                    </div>
+
+                    <div class="col-md-4">
+                        <small class="text-muted">Days Remaining</small>
+                        <p class="fw-bold mb-0">
+                            {% if days_remaining != None %}
+                                {{ days_remaining }} days
+                            {% else %}
+                                —
+                            {% endif %}
+                        </p>
+                    </div>
+                </div>
+            {% else %}
+                <div class="alert alert-info mb-0">
+                    No subscription record was found for your account.
+                    Select a plan below to get started.
+                </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Trial and membership information -->
+    {% if subscription.membership_type == "TRIAL" %}
+        <div class="alert alert-info border-0 rounded-4 mb-4">
+            <h6 class="fw-bold">Your introductory free trial</h6>
+            {% if days_remaining != None %}
+                You have {{ days_remaining }} days remaining in your trial.
+            {% else %}
+                Your trial period has ended or is unavailable.
+            {% endif %}
+            You can choose a paid plan whenever you are ready.
+            No automatic payments will be made.
+        </div>
+    {% elif subscription.membership_type == "FOUNDER" %}
+        <div class="alert alert-success border-0 rounded-4 mb-4">
+            <h6 class="fw-bold">Founding Member Access</h6>
+            Your account has complimentary Founding Member access.
+            Thank you for supporting SalamaNet AI.
+        </div>
+    {% elif subscription.membership_type == "PAID" %}
+        <div class="alert alert-success border-0 rounded-4 mb-4">
+            <h6 class="fw-bold">Paid Membership</h6>
+            Your paid membership is recorded on your account.
+        </div>
+    {% endif %}
+
+    <!-- Payment methods -->
+    <div class="card border-0 shadow-sm rounded-4 mb-4">
+        <div class="card-body p-4">
+            <h5 class="fw-bold mb-3">Available Payment Methods</h5>
+
+            <div class="row g-3">
+                <div class="col-md-4">
+                    <div class="border rounded-4 p-3 h-100">
+                        <h6 class="fw-bold text-success">
+                            <i class="bi bi-phone me-2"></i>M-Pesa
+                        </h6>
+                        <p class="small text-muted mb-0">
+                            Available for secure checkout using an
+                            authorized STK Push request.
+                        </p>
+                    </div>
+                </div>
+
+                <div class="col-md-4">
+                    <div class="border rounded-4 p-3 h-100">
+                        <h6 class="fw-bold">
+                            <i class="bi bi-paypal me-2"></i>PayPal
+                        </h6>
+                        <p class="small text-muted mb-0">
+                            Coming soon.
+                        </p>
+                    </div>
+                </div>
+
+                <div class="col-md-4">
+                    <div class="border rounded-4 p-3 h-100">
+                        <h6 class="fw-bold">
+                            <i class="bi bi-bank me-2"></i>Bank Transfer
+                        </h6>
+                        <p class="small text-muted mb-0">
+                            Coming soon.
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Available plans -->
+    <div class="card border-0 shadow-sm rounded-4 mb-4">
+        <div class="card-body p-4">
+            <h5 class="fw-bold mb-2">Choose Your SalamaNet AI Plan</h5>
+            <p class="text-muted small mb-4">
+                Select a subscription that suits your cybersecurity needs.
+                Choose monthly or annual billing and pay securely using
+                M-Pesa. No automatic renewals or charges.
+            </p>
+
+            <div class="row g-3">
+                {% for plan in available_plans %}
+                    <div class="col-md-4">
+                        <div class="border rounded-4 p-4 h-100 d-flex flex-column">
+
+                            <h5 class="fw-bold">{{ plan.name }}</h5>
+
+                            <p class="text-muted small">
+                                {{ plan.description }}
+                            </p>
+
+                            <div class="mb-3">
+                                <h3 class="fw-bold text-success mb-0">
+                                    KSh {{ plan.monthly_price|floatformat:0 }}
+                                </h3>
+                                <small class="text-muted">per month</small>
+                            </div>
+
+                            {% if plan.annual_price %}
+                                <div class="mb-3">
+                                    <h5 class="fw-bold mb-0">
+                                        KSh {{ plan.annual_price|floatformat:0 }}
+                                    </h5>
+                                    <small class="text-muted">per year</small>
+                                </div>
+                            {% endif %}
+
+                            <div class="mt-auto">
+                                <a href="{% url 'payments:mpesa_checkout' %}?plan={{ plan.pk }}&amp;cycle=monthly"
+                                   class="btn btn-success w-100 rounded-3 mb-2">
+                                    <i class="bi bi-phone me-2"></i>
+                                    Pay Monthly with M-Pesa
+                                </a>
+
+                                {% if plan.annual_price %}
+                                    <a href="{% url 'payments:mpesa_checkout' %}?plan={{ plan.pk }}&amp;cycle=annual"
+                                       class="btn btn-outline-success w-100 rounded-3">
+                                        <i class="bi bi-calendar-check me-2"></i>
+                                        Pay Annually with M-Pesa
+                                    </a>
+                                {% endif %}
+                            </div>
+
+                        </div>
+                    </div>
+                {% empty %}
+                    <div class="col-12">
+                        <div class="alert alert-warning mb-0">
+                            No active subscription plans are currently available.
+                            Please contact the administrator.
+                        </div>
+                    </div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+
+    <!-- Payment history -->
+    <div class="card border-0 shadow-sm rounded-4 mb-4">
+        <div class="card-body p-4">
+            <h5 class="fw-bold mb-3">Payment History</h5>
+
+            {% if payment_history %}
+                <div class="table-responsive">
+                    <table class="table align-middle">
+                        <thead>
+                            <tr>
+                                <th>Date</th>
+                                <th>Method</th>
+                                <th>Amount</th>
+                                <th>Status</th>
+                                <th>Reference</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for payment in payment_history %}
+                                <tr>
+                                    <td>{{ payment.created_at|date:"d M Y, H:i" }}</td>
+                                    <td>{{ payment.get_payment_method_display }}</td>
+                                    <td>
+                                        {{ payment.currency }}
+                                        {{ payment.amount|floatformat:2 }}
+                                    </td>
+                                    <td>
+                                        {% if payment.status == "SUCCESSFUL" %}
+                                            <span class="badge bg-success">Successful</span>
+                                        {% elif payment.status == "PENDING" %}
+                                            <span class="badge bg-warning text-dark">Pending</span>
+                                        {% elif payment.status == "FAILED" %}
+                                            <span class="badge bg-danger">Failed</span>
+                                        {% else %}
+                                            <span class="badge bg-secondary">
+                                                {{ payment.get_status_display }}
+                                            </span>
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        {{ payment.transaction_reference|default:"—" }}
+                                    </td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            {% else %}
+                <p class="text-muted mb-0">
+                    You have no recorded payments yet.
+                </p>
+            {% endif %}
+        </div>
+    </div>
+
+    <div class="text-center mt-4">
+        <small class="text-muted">
+            SalamaNet AI &mdash; Protecting People. Securing Digital Futures.
+        </small>
+    </div>
+
+</div>
+{% endblock %}

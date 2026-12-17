@@ -1,0 +1,24 @@
+{% extends layout %}
+{% block title %}{{ a.title }} | SalamaNet AI{% endblock %}
+{% block crumbs %}<li class="breadcrumb-item"><a href="{% url 'education' %}">Learning centre</a></li><li class="breadcrumb-item active" aria-current="page">{{ a.title|truncatechars:40 }}</li>{% endblock %}
+{% block content %}
+{% if user.is_authenticated %}<div>{% else %}<div class="container section tight">{% endif %}
+<a class="small" href="{% url 'education' %}?category={{ a.category }}"><i class="bi bi-arrow-left"></i> {{ category_label }}</a>
+<div class="row g-4 mt-1">
+  <article class="col-lg-8">
+    <div class="d-flex gap-3 text-secondary small mb-2"><span><i class="bi {{ icon }}"></i> {{ category_label }}</span><span><i class="bi bi-clock"></i> {{ a.minutes }} min read</span></div>
+    <h1>{{ a.title }}</h1>
+    <div class="prose mt-3">
+      <p class="lead text-secondary">{{ a.intro }}</p>
+      {% for heading, paras in a.sections %}<h2>{{ heading }}</h2>{% if paras|length > 2 %}<ul>{% for p in paras %}<li>{{ p }}</li>{% endfor %}</ul>{% else %}{% for p in paras %}<p>{{ p }}</p>{% endfor %}{% endif %}{% endfor %}
+    </div>
+  </article>
+  <aside class="col-lg-4">
+    {% if a.flags %}<div class="sn-card mb-3"><h2 class="h6" style="font-family:var(--sn-font)">Warning signs</h2><ul class="flag-list mt-3 mb-0">{% for f in a.flags %}<li><i class="bi bi-exclamation-triangle-fill"></i><span>{{ f }}</span></li>{% endfor %}</ul></div>{% endif %}
+    <div class="sn-card mb-3"><h2 class="h6" style="font-family:var(--sn-font)">What to do</h2><ul class="action-list mt-3 mb-0">{% for f in a.actions %}<li><i class="bi bi-check-circle-fill"></i><span>{{ f }}</span></li>{% endfor %}</ul></div>
+    <div class="sn-card"><h2 class="h6" style="font-family:var(--sn-font)">Put it into practice</h2><div class="d-grid gap-2 mt-3"><a class="btn btn-outline-light" href="{% url 'scan' %}">Check a link</a><a class="btn btn-outline-light" href="{% url 'message_scan' %}">Check a message</a></div></div>
+  </aside>
+</div>
+{% if related %}<h2 class="h5 mt-5 mb-3" style="font-family:var(--sn-font)">More in {{ category_label }}</h2><div class="row g-3">{% for r in related %}<div class="col-md-4"><a class="sn-card learn-card" href="{% url 'education_article' r.slug %}"><h3>{{ r.title }}</h3><p>{{ r.summary }}</p></a></div>{% endfor %}</div>{% endif %}
+</div>
+{% endblock %}

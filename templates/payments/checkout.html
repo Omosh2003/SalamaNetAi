@@ -1,0 +1,126 @@
+
+{% extends "layouts/app.html" %}
+
+{% block content %}
+<div class="container py-5">
+
+    <div class="mb-4">
+        <a href="{% url 'payments:home' %}"
+           class="text-decoration-none text-success">
+            <i class="bi bi-arrow-left me-2"></i>
+            Back to Payments & Billing
+        </a>
+
+        <h2 class="fw-bold mt-3">M-Pesa Secure Checkout</h2>
+        <p class="text-muted">
+            Subscribe to SalamaNet AI using Safaricom M-Pesa.
+        </p>
+    </div>
+
+    <div class="row justify-content-center">
+        <div class="col-lg-7">
+
+            <div class="card border-0 shadow-sm rounded-4">
+                <div class="card-body p-4 p-md-5">
+
+                    <div class="text-center mb-4">
+                        <div class="text-success fs-1 mb-2">
+                            <i class="bi bi-phone"></i>
+                        </div>
+
+                        <h4 class="fw-bold">Pay with M-Pesa</h4>
+
+                        <p class="text-muted small">
+                            You will receive a payment prompt on your phone.
+                        </p>
+                    </div>
+
+                    {% if form.non_field_errors %}
+                        <div class="alert alert-danger rounded-3">
+                            {{ form.non_field_errors }}
+                        </div>
+                    {% endif %}
+
+                    <form method="post"
+                          action="{% url 'payments:mpesa_checkout' %}">
+                        {% csrf_token %}
+
+                        <div class="mb-4">
+                            <label for="{{ form.plan.id_for_label }}"
+                                   class="form-label fw-semibold">
+                                Subscription Plan
+                            </label>
+
+                            {{ form.plan }}
+
+                            {% for error in form.plan.errors %}
+                                <div class="text-danger small mt-1">
+                                    {{ error }}
+                                </div>
+                            {% endfor %}
+                        </div>
+
+                        <div class="mb-4">
+                            <label for="{{ form.billing_cycle.id_for_label }}"
+                                   class="form-label fw-semibold">
+                                Billing Period
+                            </label>
+
+                            {{ form.billing_cycle }}
+
+                            {% for error in form.billing_cycle.errors %}
+                                <div class="text-danger small mt-1">
+                                    {{ error }}
+                                </div>
+                            {% endfor %}
+                        </div>
+
+                        <div class="mb-4">
+                            <label for="{{ form.phone_number.id_for_label }}"
+                                   class="form-label fw-semibold">
+                                M-Pesa Phone Number
+                            </label>
+
+                            {{ form.phone_number }}
+
+                            <div class="form-text">
+                                Example: 0712345678 or 254712345678.
+                            </div>
+
+                            {% for error in form.phone_number.errors %}
+                                <div class="text-danger small mt-1">
+                                    {{ error }}
+                                </div>
+                            {% endfor %}
+                        </div>
+
+                        <div class="alert alert-success border-0 rounded-3">
+                            <i class="bi bi-shield-check me-2"></i>
+                            Your payment requires your explicit
+                            authorization using your M-Pesa PIN.
+                            SalamaNet AI will not automatically charge you.
+                        </div>
+
+                        <button type="submit"
+                                class="btn btn-success btn-lg w-100 rounded-3">
+                            <i class="bi bi-lock-fill me-2"></i>
+                            Request M-Pesa Payment
+                        </button>
+
+                    </form>
+
+                    <div class="text-center mt-4">
+                        <small class="text-muted">
+                            SalamaNet AI &mdash;
+                            Protecting People. Securing Digital Futures.
+                        </small>
+                    </div>
+
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+</div>
+{% endblock %}

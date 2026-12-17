@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% block body %}
+{% with n=request.resolver_match.url_name %}
+<header class="pub-nav">
+  <nav class="navbar navbar-expand-lg" aria-label="Main">
+    <div class="container">
+      <a class="brand p-0" href="{% url 'home' %}">{% include "partials/_brand.html" with uid="pub" %}</a>
+      <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#pubNav" aria-controls="pubNav" aria-expanded="false" aria-label="Toggle navigation"><span class="navbar-toggler-icon"></span></button>
+      <div class="collapse navbar-collapse" id="pubNav">
+        <ul class="navbar-nav ms-lg-4 me-auto">
+          <li class="nav-item"><a class="nav-link" href="{% url 'home' %}#features">What it checks</a></li>
+          <li class="nav-item"><a class="nav-link" href="{% url 'home' %}#how">How it works</a></li>
+          <li class="nav-item"><a class="nav-link {% if n == 'education' or n == 'education_article' %}active{% endif %}" href="{% url 'education' %}">Learn</a></li>
+          <li class="nav-item"><a class="nav-link" href="{% url 'home' %}#privacy">Privacy</a></li>
+          <li class="nav-item"><a class="nav-link" href="{% url 'home' %}#faq">FAQ</a></li>
+        </ul>
+        <div class="d-flex flex-column flex-lg-row gap-2 align-items-lg-center">
+          <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between light and dark" title="Switch between light and dark"><i class="bi bi-moon-stars theme-icon-light"></i><i class="bi bi-sun theme-icon-dark"></i></button>
+          {% if user.is_authenticated %}
+            <a class="btn btn-primary" href="{% url 'dashboard' %}"><i class="bi bi-speedometer2"></i> Open dashboard</a>
+          {% else %}
+            <a class="btn btn-outline-light" href="{% url 'login' %}">Log in</a>
+            <a class="btn btn-primary" href="{% url 'register' %}">Create account</a>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+  </nav>
+</header>
+{% endwith %}
+<main id="main">{% block content %}{% endblock %}</main>
+<footer class="pub-foot">
+  <div class="container">
+    <div class="row g-4">
+      <div class="col-lg-5">
+        <a class="brand p-0 mb-2" href="{% url 'home' %}">{% include "partials/_brand.html" with uid="foot" %}</a>
+        <p class="small mt-2 mb-0"><strong style="color:#fff">Your Digital Safety. Our Intelligence.</strong><br>Helping people and organisations in Africa recognise scams, check suspicious content, review unusual transactions and respond to incidents.</p>
+      </div>
+      <div class="col-6 col-lg-2 offset-lg-1"><h3>Tools</h3><ul>
+        <li><a href="{% url 'scan' %}">URL scanner</a></li><li><a href="{% url 'message_scan' %}">Message scanner</a></li><li><a href="{% url 'document_scan' %}">File scanner</a></li></ul></div>
+      <div class="col-6 col-lg-2"><h3>Learn</h3><ul>
+        <li><a href="{% url 'education' %}">Learning centre</a></li><li><a href="{% url 'education_article' 'mobile-money-safety' %}">Mobile money safety</a></li><li><a href="{% url 'education_article' 'spot-phishing' %}">Spotting phishing</a></li></ul></div>
+      <div class="col-6 col-lg-2"><h3>Account</h3><ul>
+        {% if user.is_authenticated %}<li><a href="{% url 'dashboard' %}">Dashboard</a></li><li><a href="{% url 'profile' %}">Profile</a></li>
+        {% else %}<li><a href="{% url 'login' %}">Log in</a></li><li><a href="{% url 'register' %}">Create account</a></li>{% endif %}</ul></div>
+    </div>
+    <hr class="sn my-4">
+    <p class="small mb-0">SalamaNet AI gives rule-based security guidance. A result is not a guarantee that a link, message or file is safe or harmful.</p>
+  </div>
+</footer>
+{% endblock %}

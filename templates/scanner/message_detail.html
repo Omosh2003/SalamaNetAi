@@ -1,0 +1,24 @@
+{% extends "layouts/app.html" %}{% load ui %}
+{% block title %}Message result | SalamaNet AI{% endblock %}
+{% block crumbs %}<li class="breadcrumb-item"><a href="{% url 'check_hub' %}">Start a check</a></li><li class="breadcrumb-item active" aria-current="page">Result</li>{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>Message result</h1><p>{{ analysis.get_message_type_display }}, checked {{ analysis.created_at|date:"j M Y, H:i" }}</p></div>
+<div class="d-flex gap-2 flex-wrap"><a class="btn btn-primary" href="{% url 'report_download' 'message' analysis.id %}"><i class="bi bi-file-earmark-pdf"></i> Download PDF report</a><a class="btn btn-outline-light" href="{% url 'message_scan' %}">Check another message</a></div></div>
+{% steps_bar "Choose what to check|Paste or upload it|Press Analyse|Wait for the analysis|Read the result" 5 %}
+<div class="sn-card result-hero lvl-{{ analysis.risk_level }} mb-3">
+  <div class="sn-ring" style="--v:{{ analysis.score }}"><div><span><strong>{{ analysis.score }}</strong><small>warning points</small></span></div></div>
+  <div class="meta">{% include "partials/_risk_badge.html" with level=analysis.risk_level label=analysis.risk_label %}
+    <h2>{% if analysis.risk_level == 'none' %}No scam warning signs found{% else %}Scam warning signs found{% endif %}</h2>
+    <p class="text-secondary mb-0">{% if analysis.risk_level == 'none' %}That does not mean the message is genuine. Verify any request through a channel you trust.{% else %}Do not reply, click links or share codes until you have verified the sender another way.{% endif %}</p></div>
+</div>
+<div class="row g-3"><div class="col-lg-7">
+  <div class="sn-card mb-3"><h2 class="h5" style="font-family:var(--sn-font)">The message, with suspicious phrases marked</h2>
+    <div class="my-2"><span class="hl-key"><i style="background:rgba(234,138,59,.5)"></i>Urgency</span><span class="hl-key"><i style="background:rgba(229,89,79,.5)"></i>Private codes</span><span class="hl-key"><i style="background:rgba(216,174,82,.5)"></i>Money</span><span class="hl-key"><i style="background:rgba(112,66,166,.5)"></i>Links</span></div>
+    {% if analysis.subject %}<p class="small text-secondary mb-1">Subject: {{ analysis.subject }}</p>{% endif %}<div class="message-body">{{ highlighted }}</div></div>
+  {% include "scanner/_answers.html" with lvl=analysis.risk_level findings=analysis.findings recs=recommendations %}
+</div><div class="col-lg-5">
+  {% if incident %}<div class="sn-card mb-3"><i class="bi bi-shield-exclamation"></i> <a href="{% url 'incident_detail' incident.id %}">An incident was opened for this result</a></div>{% endif %}
+  {% if groups %}<div class="sn-card mb-3"><h2 class="h5 mb-3" style="font-family:var(--sn-font)">What we spotted</h2><div class="d-grid gap-2">{% for g in groups %}<div class="group-card"><h3><span class="sn-dot" style="background:var(--sn-{% if g.key == 'credentials' %}critical{% elif g.key == 'urgency' %}high{% elif g.key == 'payment' %}medium{% else %}low{% endif %})"></span>{{ g.label }}</h3>{% for p in g.phrases %}<span class="phrase">{{ p }}</span>{% endfor %}</div>{% endfor %}</div></div>{% endif %}
+  <details class="tech"><summary>Technical details</summary><div class="body"><dl class="fact-grid mb-0"><div class="fact"><dt>Warning points</dt><dd>{{ analysis.score }} of 100</dd></div><div class="fact"><dt>Result</dt><dd>{{ analysis.get_verdict_display }}</dd></div><div class="fact"><dt>Length</dt><dd>{{ analysis.content|length }} characters</dd></div></dl></div></details>
+</div></div>
+{% endblock %}

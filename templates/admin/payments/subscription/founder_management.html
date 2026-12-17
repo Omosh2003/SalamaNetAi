@@ -1,0 +1,52 @@
+﻿{% extends "admin/base_site.html" %}
+
+{% block content %}
+<div id="content-main">
+
+    <h1>Founder Membership Management</h1>
+
+    <p>
+        Manage complimentary Founding Member access.
+        All operations are recorded in the SalamaNet AI audit log.
+    </p>
+
+    <div class="module" style="padding: 20px; max-width: 650px;">
+        <form method="post">
+            {% csrf_token %}
+
+            {% if form.non_field_errors %}
+                <div class="errornote">
+                    {{ form.non_field_errors }}
+                </div>
+            {% endif %}
+
+            <fieldset class="module aligned">
+                {{ form.as_p }}
+            </fieldset>
+
+            <div class="submit-row">
+                <input
+                    type="submit"
+                    value="Apply Founder Management Action"
+                    class="default"
+                >
+                <a href="{% url 'admin:payments_subscription_changelist' %}"
+                   class="button">
+                    Cancel
+                </a>
+            </div>
+        </form>
+    </div>
+
+    <div class="module" style="padding: 20px; margin-top: 20px;">
+        <h2>Important information</h2>
+        <ul>
+            <li>Founder access is complimentary and time-limited.</li>
+            <li>Duration must be between 1 and 3650 days.</li>
+            <li>Revocation preserves the subscription history.</li>
+            <li>Every successful operation is recorded in the audit log.</li>
+        </ul>
+    </div>
+
+</div>
+{% endblock %}

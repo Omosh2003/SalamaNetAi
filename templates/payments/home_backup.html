@@ -1,0 +1,409 @@
+﻿{% extends "layouts/app.html" %}
+
+{% block content %}
+<div class="container-fluid py-4">
+
+    <!-- Page heading -->
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-4">
+        <div>
+            <h2 class="fw-bold mb-1">Payments &amp; Billing</h2>
+            <p class="text-muted mb-0">
+                Manage your SalamaNet AI subscription, payments and invoices.
+            </p>
+        </div>
+
+        <span class="badge bg-success-subtle text-success border px-3 py-2 mt-2">
+            <i class="bi bi-shield-check me-1"></i>
+            Secure Billing
+        </span>
+    </div>
+
+    <!-- Subscription overview -->
+    <div class="card border-0 shadow-sm rounded-4 mb-4">
+        <div class="card-body p-4">
+            <div class="row align-items-center g-4">
+
+                <div class="col-lg-8">
+                    <div class="d-flex align-items-center gap-2 mb-3">
+                        <i class="bi bi-stars text-success fs-4"></i>
+                        <span class="text-muted fw-semibold">CURRENT MEMBERSHIP</span>
+                    </div>
+
+                    {% if subscription %}
+                        <h3 class="fw-bold mb-1">
+                            {{ subscription.get_membership_type_display }}
+                        </h3>
+
+                        <p class="text-muted mb-3">
+                            {% if subscription.plan %}
+                                {{ subscription.plan.description|default:subscription.plan.name }}
+                            {% elif subscription.membership_type == "TRIAL" %}
+                                Enjoy your introductory 90-day SalamaNet AI trial.
+                            {% elif subscription.membership_type == "FOUNDER" %}
+                                Thank you for being a SalamaNet AI Founding Member.
+                            {% else %}
+                                Your SalamaNet AI membership details.
+                            {% endif %}
+                        </p>
+
+                        {% if subscription.status == "TRIAL" %}
+                            <span class="badge bg-info-subtle text-info border px-3 py-2">
+                                Free Trial
+                            </span>
+                        {% elif subscription.status == "ACTIVE" %}
+                            <span class="badge bg-success-subtle text-success border px-3 py-2">
+                                Active
+                            </span>
+                        {% elif subscription.status == "EXPIRED" %}
+                            <span class="badge bg-danger-subtle text-danger border px-3 py-2">
+                                Expired
+                            </span>
+                        {% elif subscription.status == "RESTRICTED" %}
+                            <span class="badge bg-warning-subtle text-warning border px-3 py-2">
+                                Restricted
+                            </span>
+                        {% elif subscription.status == "CANCELLED" %}
+                            <span class="badge bg-secondary-subtle text-secondary border px-3 py-2">
+                                Cancelled
+                            </span>
+                        {% else %}
+                            <span class="badge bg-secondary-subtle text-secondary border px-3 py-2">
+                                {{ subscription.get_status_display }}
+                            </span>
+                        {% endif %}
+
+                    {% else %}
+                        <h3 class="fw-bold mb-1">No Membership Found</h3>
+                        <p class="text-muted mb-3">
+                            No subscription has been recorded for your account.
+                            Please contact the administrator if you believe this is an error.
+                        </p>
+                        <span class="badge bg-warning-subtle text-warning border px-3 py-2">
+                            Awaiting Subscription
+                        </span>
+                    {% endif %}
+                </div>
+
+                <div class="col-lg-4 text-lg-end">
+                    {% if subscription and subscription.membership_type == "TRIAL" %}
+                        <h2 class="fw-bold mb-0">
+                            {% if days_remaining != None %}
+                                {{ days_remaining }}
+                            {% else %}
+                                0
+                            {% endif %}
+                            <small class="fs-6 text-muted fw-normal">days left</small>
+                        </h2>
+                        <p class="text-muted small mb-0">Introductory trial period</p>
+
+                    {% elif subscription and subscription.membership_type == "FOUNDER" %}
+                        <h4 class="fw-bold mb-0">Founding Member</h4>
+                        <p class="text-muted small mb-0">Complimentary membership</p>
+
+                    {% elif subscription and subscription.plan %}
+                        <h2 class="fw-bold mb-0">
+                            KSh {{ subscription.plan.monthly_price }}
+                            <small class="fs-6 text-muted fw-normal">/ month</small>
+                        </h2>
+                        <p class="text-muted small mb-0">Current plan price</p>
+
+                    {% else %}
+                        <h2 class="fw-bold mb-0">KSh 650</h2>
+                        <p class="text-muted small mb-0">Proposed Starter pricing</p>
+                    {% endif %}
+                </div>
+
+            </div>
+        </div>
+    </div>
+
+    <!-- Billing information -->
+    <div class="row g-4 mb-4">
+
+        <div class="col-md-4">
+            <div class="card border-0 shadow-sm rounded-4 h-100">
+                <div class="card-body p-4">
+                    <div class="text-success fs-3 mb-3">
+                        <i class="bi bi-wallet2"></i>
+                    </div>
+                    <p class="text-muted mb-1">Subscription Status</p>
+
+                    <h5 class="fw-bold mb-0">
+                        {% if subscription %}
+                            {{ subscription.get_status_display }}
+                        {% else %}
+                            Not Active
+                        {% endif %}
+                    </h5>
+
+                    <small class="text-muted">
+                        {% if subscription %}
+                            {{ subscription.get_membership_type_display }}
+                        {% else %}
+                            No subscription recorded.
+                        {% endif %}
+                    </small>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-4">
+            <div class="card border-0 shadow-sm rounded-4 h-100">
+                <div class="card-body p-4">
+                    <div class="text-success fs-3 mb-3">
+                        <i class="bi bi-calendar-check"></i>
+                    </div>
+
+                    <p class="text-muted mb-1">
+                        {% if subscription and subscription.membership_type == "PAID" %}
+                            Subscription End Date
+                        {% else %}
+                            Membership Expiry Date
+                        {% endif %}
+                    </p>
+
+                    <h5 class="fw-bold mb-0">
+                        {% if subscription and subscription.end_date %}
+                            {{ subscription.end_date|date:"d M Y" }}
+                        {% elif subscription and subscription.membership_type == "FOUNDER" %}
+                            Not specified
+                        {% else %}
+                            Not scheduled
+                        {% endif %}
+                    </h5>
+
+                    <small class="text-muted">
+                        {% if subscription and subscription.end_date %}
+                            End date recorded for your membership.
+                        {% elif subscription %}
+                            No expiry date recorded.
+                        {% else %}
+                            No membership date available.
+                        {% endif %}
+                    </small>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-4">
+            <div class="card border-0 shadow-sm rounded-4 h-100">
+                <div class="card-body p-4">
+                    <div class="text-success fs-3 mb-3">
+                        <i class="bi bi-receipt"></i>
+                    </div>
+                    <p class="text-muted mb-1">Payment Records</p>
+                    <h5 class="fw-bold mb-0">{{ payment_count }}</h5>
+                    <small class="text-muted">
+                        All recorded payment attempts and transactions.
+                    </small>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- Trial information -->
+    {% if subscription and subscription.membership_type == "TRIAL" %}
+        <div class="alert alert-info border-0 rounded-4 mb-4">
+            <div class="d-flex gap-3">
+                <i class="bi bi-info-circle fs-4"></i>
+                <div>
+                    <h6 class="fw-bold mb-1">Your introductory trial</h6>
+
+                    {% if subscription.status == "EXPIRED" %}
+                        <p class="mb-0">
+                            Your 90-day introductory trial has expired.
+                            Your account remains available. Choose a paid plan
+                            when you are ready to continue using restricted features.
+                        </p>
+                    {% elif days_remaining != None %}
+                        <p class="mb-0">
+                            You have <strong>{{ days_remaining }} day(s)</strong>
+                            remaining in your introductory trial.
+                            No automatic charges will be made when the trial ends.
+                        </p>
+                    {% else %}
+                        <p class="mb-0">
+                            Your trial period is not currently active.
+                            Please contact the administrator if you need assistance.
+                        </p>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    {% endif %}
+
+    <!-- Payment methods -->
+    <div class="card border-0 shadow-sm rounded-4 mb-4">
+        <div class="card-body p-4">
+            <h5 class="fw-bold mb-3">
+                <i class="bi bi-credit-card text-success me-2"></i>
+                Available Payment Methods
+            </h5>
+
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 py-2">
+                <div>
+                    <h6 class="fw-bold mb-1">M-Pesa</h6>
+                    <p class="text-muted small mb-0">
+                        Mobile payments through Safaricom Daraja API.
+                    </p>
+                </div>
+
+                <span class="badge bg-warning-subtle text-warning border px-3 py-2">
+                    Integration in progress
+                </span>
+            </div>
+
+            <hr>
+
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 py-2">
+                <div>
+                    <h6 class="fw-bold mb-1">PayPal</h6>
+                    <p class="text-muted small mb-0">
+                        International online payments.
+                    </p>
+                </div>
+
+                <span class="badge bg-secondary-subtle text-secondary border px-3 py-2">
+                    Coming Soon
+                </span>
+            </div>
+
+            <hr>
+
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 py-2">
+                <div>
+                    <h6 class="fw-bold mb-1">Bank Transfer</h6>
+                    <p class="text-muted small mb-0">
+                        Direct bank payment option.
+                    </p>
+                </div>
+
+                <span class="badge bg-secondary-subtle text-secondary border px-3 py-2">
+                    Coming Soon
+                </span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Available plans -->
+    <div class="card border-0 shadow-sm rounded-4 mb-4">
+        <div class="card-body p-4">
+            <h5 class="fw-bold mb-2">Available Subscription Plans</h5>
+            <p class="text-muted small mb-4">
+                Explore the plans configured for SalamaNet AI.
+                Prices shown here are informational; checkout is not yet enabled.
+            </p>
+
+            <div class="row g-3">
+                {% for plan in available_plans %}
+                    <div class="col-md-4">
+                        <div class="border rounded-4 p-3 h-100">
+                            <h6 class="fw-bold">{{ plan.name }}</h6>
+                            <p class="text-muted small">{{ plan.description }}</p>
+                            <h4 class="fw-bold text-success">
+                                KSh {{ plan.monthly_price }}
+                                <small class="text-muted fs-6 fw-normal">/ month</small>
+                            </h4>
+                            {% if plan.annual_price %}
+                                <p class="text-muted small mb-0">
+                                    Annual: KSh {{ plan.annual_price }}
+                                </p>
+                            {% endif %}
+                        </div>
+                    </div>
+                {% empty %}
+                    <div class="col-12">
+                        <p class="text-muted mb-0">
+                            Subscription plans will appear here once configured by the administrator.
+                        </p>
+                    </div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+
+    <!-- Payment history -->
+    <div class="card border-0 shadow-sm rounded-4">
+        <div class="card-body p-4">
+
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h5 class="fw-bold mb-0">Payment History</h5>
+                <span class="text-muted small">Recent transactions</span>
+            </div>
+
+            {% if payment_history %}
+                <div class="table-responsive">
+                    <table class="table align-middle">
+                        <thead>
+                            <tr>
+                                <th>Date</th>
+                                <th>Method</th>
+                                <th>Reference</th>
+                                <th>Amount</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for payment in payment_history %}
+                                <tr>
+                                    <td>{{ payment.created_at|date:"d M Y" }}</td>
+                                    <td>{{ payment.get_payment_method_display }}</td>
+                                    <td>
+                                        {% if payment.transaction_reference %}
+                                            {{ payment.transaction_reference }}
+                                        {% else %}
+                                            <span class="text-muted">Not assigned</span>
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        {{ payment.currency }} {{ payment.amount }}
+                                    </td>
+                                    <td>
+                                        {% if payment.status == "SUCCESSFUL" %}
+                                            <span class="badge bg-success-subtle text-success">
+                                                Successful
+                                            </span>
+                                        {% elif payment.status == "PENDING" %}
+                                            <span class="badge bg-warning-subtle text-warning">
+                                                Pending
+                                            </span>
+                                        {% elif payment.status == "FAILED" %}
+                                            <span class="badge bg-danger-subtle text-danger">
+                                                Failed
+                                            </span>
+                                        {% else %}
+                                            <span class="badge bg-secondary-subtle text-secondary">
+                                                {{ payment.get_status_display }}
+                                            </span>
+                                        {% endif %}
+                                    </td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            {% else %}
+                <div class="text-center py-5">
+                    <i class="bi bi-receipt-cutoff text-muted fs-1"></i>
+
+                    <h6 class="fw-bold mt-3">No payment records yet</h6>
+
+                    <p class="text-muted small mb-0">
+                        Once you complete a payment, your transaction history
+                        and receipts will appear here.
+                    </p>
+                </div>
+            {% endif %}
+
+        </div>
+    </div>
+
+    <div class="text-center mt-4">
+        <small class="text-muted">
+            SalamaNet AI &mdash; Protecting People. Securing Digital Futures.
+        </small>
+    </div>
+
+</div>
+{% endblock %}

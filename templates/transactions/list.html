@@ -1,0 +1,59 @@
+{% extends "layouts/app.html" %}{% load ui fraud_ui %}
+{% block title %}Transactions | SalamaNet AI{% endblock %}
+{% block crumbs %}<li class="breadcrumb-item">Financial fraud</li><li class="breadcrumb-item active" aria-current="page">Transactions</li>{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>Transactions</h1><p>Every transaction you have added or imported, with its risk level. Flagged means unusual and worth a look, not proven fraud.</p></div>
+<div class="d-flex gap-2 flex-wrap">{% if perms.transactions.add_transaction %}<a class="btn btn-primary" href="{% url 'tx_create' %}"><i class="bi bi-plus-lg"></i> Add transaction</a>{% endif %}{% if perms.transactions.import_transactions %}<a class="btn btn-outline-light" href="{% url 'import_start' %}"><i class="bi bi-upload"></i> Import a file</a>{% endif %}</div></div>
+<div class="row g-3 mb-3">
+  <div class="col-6 col-md-4"><div class="sn-card stat"><div class="label"><i class="bi bi-list-ul"></i> Transactions</div><div class="value">{{ counts.total }}</div></div></div>
+  <div class="col-6 col-md-4"><div class="sn-card stat lvl-medium"><div class="label"><i class="bi bi-exclamation-triangle"></i> Flagged for review</div><div class="value">{{ counts.flagged }}</div></div></div>
+  <div class="col-12 col-md-4"><a class="sn-card stat lvl-high text-decoration-none" href="{% url 'alert_list' %}?status=open"><div class="label"><i class="bi bi-bell"></i> Open fraud alerts</div><div class="value">{{ counts.open_alerts }}</div></a></div>
+</div>
+{% if shared_view %}<div class="sn-note info mb-3">Your role can see everyone's transactions. You can only change your own.</div>{% endif %}
+<div class="sn-card flush">
+  <form class="toolbar" method="get" role="search">
+    <input type="hidden" name="ordering" value="{{ ordering }}">
+    <div class="search"><i class="bi bi-search"></i><label class="visually-hidden" for="tq">Search</label><input id="tq" class="form-control" type="search" name="q" value="{{ f.q }}" placeholder="Search reference, account, recipient or place"></div>
+    <label class="visually-hidden" for="tl">Risk level</label>
+    <select id="tl" name="risk_level" class="form-select" data-autosubmit><option value="">Any risk level</option>{% for k, l in level_choices %}<option value="{{ k }}" {% if f.risk_level == k %}selected{% endif %}>{{ l }}</option>{% endfor %}</select>
+    <button class="btn btn-outline-light" type="submit">Search</button>
+    {% if filtered %}<a class="btn btn-ghost" href="{% url 'tx_list' %}">Clear</a>{% endif %}
+    <a class="btn btn-ghost ms-auto" href="{% url 'tx_export' %}?{{ qs }}"><i class="bi bi-download"></i> Export CSV</a>
+  </form>
+  <details class="px-4 py-2 border-bottom" style="border-color:var(--sn-line)!important"{% if f.status or f.tx_type or f.channel or f.currency or f.date_from or f.date_to or f.min_amount or f.max_amount %} open{% endif %}>
+    <summary class="small fw-semibold" style="cursor:pointer">More filters</summary>
+    <form method="get" class="row g-2 py-3"><input type="hidden" name="q" value="{{ f.q }}"><input type="hidden" name="risk_level" value="{{ f.risk_level }}"><input type="hidden" name="ordering" value="{{ ordering }}">
+      <div class="col-6 col-md-3"><label class="form-label" for="fs">Status</label><select id="fs" name="status" class="form-select"><option value="">Any</option>{% for k, l in status_choices %}<option value="{{ k }}" {% if f.status == k %}selected{% endif %}>{{ l }}</option>{% endfor %}</select></div>
+      <div class="col-6 col-md-3"><label class="form-label" for="ft">Type</label><select id="ft" name="tx_type" class="form-select"><option value="">Any</option>{% for k, l in type_choices %}<option value="{{ k }}" {% if f.tx_type == k %}selected{% endif %}>{{ l }}</option>{% endfor %}</select></div>
+      <div class="col-6 col-md-3"><label class="form-label" for="fc">Channel</label><select id="fc" name="channel" class="form-select"><option value="">Any</option>{% for k, l in channel_choices %}<option value="{{ k }}" {% if f.channel == k %}selected{% endif %}>{{ l }}</option>{% endfor %}</select></div>
+      <div class="col-6 col-md-3"><label class="form-label" for="fcu">Currency</label><input id="fcu" name="currency" class="form-control" maxlength="3" value="{{ f.currency }}" placeholder="KES"></div>
+      <div class="col-6 col-md-3"><label class="form-label" for="fd1">From date</label><input id="fd1" type="date" name="date_from" class="form-control" value="{{ f.date_from }}"></div>
+      <div class="col-6 col-md-3"><label class="form-label" for="fd2">To date</label><input id="fd2" type="date" name="date_to" class="form-control" value="{{ f.date_to }}"></div>
+      <div class="col-6 col-md-3"><label class="form-label" for="fa1">Smallest amount</label><input id="fa1" type="number" step="0.01" name="min_amount" class="form-control" value="{{ f.min_amount }}"></div>
+      <div class="col-6 col-md-3"><label class="form-label" for="fa2">Largest amount</label><input id="fa2" type="number" step="0.01" name="max_amount" class="form-control" value="{{ f.max_amount }}"></div>
+      <div class="col-12"><button class="btn btn-primary btn-sm" type="submit">Apply filters</button></div></form>
+  </details>
+  {% if page_obj %}
+  <div class="table-responsive"><table class="table table-hover align-middle">
+    <thead><tr>
+      <th scope="col"><a class="row-link" href="?{% sort_link params 'reference' ordering %}">Reference {{ ordering|sort_mark:'reference' }}</a></th>
+      <th scope="col"><a class="row-link" href="?{% sort_link params 'timestamp' ordering %}">Date {{ ordering|sort_mark:'timestamp' }}</a></th>
+      <th scope="col"><a class="row-link" href="?{% sort_link params 'account_id' ordering %}">Account {{ ordering|sort_mark:'account_id' }}</a></th>
+      <th scope="col" class="text-end"><a class="row-link" href="?{% sort_link params 'amount' ordering %}">Amount {{ ordering|sort_mark:'amount' }}</a></th>
+      <th scope="col"><a class="row-link" href="?{% sort_link params 'risk_score' ordering %}">Risk {{ ordering|sort_mark:'risk_score' }}</a></th>
+      <th scope="col">Status</th><th scope="col"><span class="visually-hidden">Open</span></th></tr></thead>
+    <tbody>{% for t in page_obj %}<tr>
+      <td><a class="row-link" href="{% url 'tx_detail' t.pk %}">{{ t.reference }}</a><span class="sub">{{ t.get_tx_type_display }}{% if t.counterparty %} to {{ t.counterparty|truncatechars:28 }}{% endif %}{% if shared_view %}, by {{ t.owner.username }}{% endif %}</span></td>
+      <td class="text-secondary text-nowrap">{{ t.timestamp|date:"j M Y, H:i" }}</td><td>{{ t.account_id }}</td>
+      <td class="text-end text-nowrap">{{ t.currency }} {{ t.amount|floatformat:"2g" }}</td>
+      <td>{% tx_level t.risk_level %}</td><td>{{ t.get_status_display }}</td>
+      <td class="text-end"><a class="btn btn-outline-light btn-sm" href="{% url 'tx_detail' t.pk %}">Open</a></td></tr>{% endfor %}</tbody></table></div>
+  {% include "partials/_pagination.html" %}
+  {% else %}
+  <div class="empty"><div class="icon"><i class="bi {% if filtered %}bi-funnel{% else %}bi-cash-stack{% endif %}"></i></div>
+    {% if filtered %}<h3>No transactions match</h3><p>Try different filters or clear them.</p><a class="btn btn-outline-light" href="{% url 'tx_list' %}">Clear filters</a>
+    {% else %}<h3>No transactions yet</h3><p>Import a spreadsheet of transactions, or add one by hand. We will analyse each one and explain anything unusual.</p>
+      <div class="d-flex gap-2 justify-content-center flex-wrap">{% if perms.transactions.import_transactions %}<a class="btn btn-primary" href="{% url 'import_start' %}">Import a file</a>{% endif %}{% if perms.transactions.add_transaction %}<a class="btn btn-outline-light" href="{% url 'tx_create' %}">Add one by hand</a>{% endif %}</div>{% endif %}</div>
+  {% endif %}
+</div>
+{% endblock %}
